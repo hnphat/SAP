@@ -1413,15 +1413,13 @@ class NhanSuController extends Controller
                                 $phepNamThucTe = 0;
                         }
                     } else if ($check->nam == (Date('Y'))) {
-                        // Xử lý phép đúng năm
-                        $months = (strtotime("now") - strtotime($thangPhepNam)) / (60 * 60 * 24 * 30);                        
-                        if ($months >= 12) {
+                        // Xử lý phép đúng năm (đồng bộ theo tháng dương lịch giống chiTietThemPhep & loadBaoCaoPhepNam)
+                        if ((int)$user->nam > (int)Date('Y')) {
+                            $phepNamThucTe = 0;
+                        } else if (strtotime($thangPhepNam) >= strtotime($current)) {
+                            $phepNamThucTe = max(0, (int)Date('m') - (int)$user->thang + 1);
+                        } else {
                             $phepNamThucTe = (int)Date('m');
-                        } else {               
-                            if ($months > 0) 
-                                $phepNamThucTe = round($months);
-                            else
-                                $phepNamThucTe = 0;
                         }
                     } else {
                         $phepNamThucTe = 0;
