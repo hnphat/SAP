@@ -560,7 +560,8 @@
                                 <p>Doanh thu phụ kiện</p>
                             </a>
                         </li> 
-                            @if (\Illuminate\Support\Facades\Auth::user()->hasRole('system'))     
+                            @if (\Illuminate\Support\Facades\Auth::user()->hasRole('system') ||
+                                \Illuminate\Support\Facades\Auth::user()->hasRole('donhang_baolanh'))     
                             <li class="nav-item">
                                 <a href="{{route('ketoan.khoanvay')}}" class="nav-link">
                                     <i class="fas fa-caret-right nav-icon"></i>
