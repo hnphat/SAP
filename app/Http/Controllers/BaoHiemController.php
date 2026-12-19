@@ -442,18 +442,35 @@ class BaoHiemController extends Controller
     public function getHopDongBaoHiemEdit(Request $request) {
         $hd = BaoHiemHopDong::find($request->id);
         if ($hd) {
-            if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || $hd->id_user_create == Auth::user()->id)) {
+            $isAdmin = Auth::user()->hasRole('system') || Auth::user()->hasRole('boss');
+            $isOwner = ($hd->id_user_create == Auth::user()->id);
+            $isSettled = ($hd->soQuyetToan !== null && $hd->soQuyetToan !== '');
+
+            if (!$isAdmin && !$isOwner) {
                 return response()->json([
                     'type' => 'error',
                     'message' => 'Bạn không có quyền chỉnh sửa hợp đồng bảo hiểm này!',
                     'code' => 403
                 ]);
             }
+            if (!$isAdmin && $isSettled) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Đơn hàng đã tạo Quyết toán, bạn không có quyền chỉnh sửa!',
+                    'code' => 403
+                ]);
+            }
+            $guest = GuestBaoHiem::find($hd->id_guest_baohiem);
             return response()->json([
                 'type' => 'success',
                 'message' => 'Đã tải thông tin hợp đồng bảo hiểm!',
                 'code' => 200,
-                'data' => $hd
+                'data' => $hd,
+                'guest' => $guest ? [
+                    'bienSo' => $guest->bienSo,
+                    'soKhung' => $guest->soKhung,
+                    'soMay' => $guest->soMay,
+                ] : null
             ]);
         }
         return response()->json([
@@ -481,10 +498,21 @@ class BaoHiemController extends Controller
             ]);
         }
 
-        if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || $hd->id_user_create == Auth::user()->id)) {
+        $isAdmin = Auth::user()->hasRole('system') || Auth::user()->hasRole('boss');
+        $isOwner = ($hd->id_user_create == Auth::user()->id);
+        $isSettled = ($hd->soQuyetToan !== null && $hd->soQuyetToan !== '');
+
+        if (!$isAdmin && !$isOwner) {
             return response()->json([
                 'type' => 'error',
                 'message' => 'Bạn không có quyền chỉnh sửa hợp đồng bảo hiểm này!',
+                'code' => 403
+            ]);
+        }
+        if (!$isAdmin && $isSettled) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Đơn hàng đã tạo Quyết toán, bạn không có quyền chỉnh sửa!',
                 'code' => 403
             ]);
         }
@@ -503,33 +531,78 @@ class BaoHiemController extends Controller
         $hd->nvKinhDoanh = $request->envKinhDoanh;
         $hd->save();
 
+        // Cập nhật thông tin xe của khách hàng (không bắt buộc)
+        $guestNote = '';
+        $guest = GuestBaoHiem::find($request->eid_guest_baohiem);
+        if ($guest) {
+            $newBienSo = trim((string) $request->ebienSo);
+            $newSoKhung = trim((string) $request->esoKhung);
+            $newSoMay = trim((string) $request->esoMay);
+
+            $changes = [];
+            if ((string) $guest->bienSo !== $newBienSo) {
+                $guest->bienSo = $newBienSo;
+                $changes[] = 'Biển số: ' . $newBienSo;
+            }
+            if ((string) $guest->soKhung !== $newSoKhung) {
+                $guest->soKhung = $newSoKhung;
+                $changes[] = 'Số khung: ' . $newSoKhung;
+            }
+            if ((string) $guest->soMay !== $newSoMay) {
+                $guest->soMay = $newSoMay;
+                $changes[] = 'Số máy: ' . $newSoMay;
+            }
+
+            if (!empty($changes)) {
+                $guest->save();
+                $guestNote = ' | Cập nhật KH (' . $guest->hoTen . '): ' . implode(', ', $changes);
+            }
+        }
+
         // Ghi nhật ký hoạt động
         $nhatKy = new NhatKy();
         $nhatKy->id_user = Auth::user()->id;
         $nhatKy->thoiGian = Date("H:i:s");
         $nhatKy->chucNang = "Bảo hiểm - Hợp đồng bảo hiểm";
-        $nhatKy->noiDung = "Chỉnh sửa thông tin hợp đồng bảo hiểm ID " . $hd->id;
+        $nhatKy->noiDung = "Chỉnh sửa thông tin hợp đồng bảo hiểm ID " . $hd->id . $guestNote;
         $nhatKy->ghiChu = Carbon::now();
         $nhatKy->save();
 
         return response()->json([
             'type' => 'success',
             'message' => 'Đã cập nhật thông tin hợp đồng bảo hiểm thành công!',
-            'code' => 200
+            'code' => 200,
+            'guest' => $guest ? [
+                'id' => $guest->id,
+                'bienSo' => $guest->bienSo,
+                'soKhung' => $guest->soKhung,
+                'soMay' => $guest->soMay,
+            ] : null
         ]);
     }
 
     public function deleteHopDongBaoHiem(Request $request) {
-        if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss'))) {
-            return response()->json([
-                'type' => 'error',
-                'message' => 'Bạn không có quyền xóa hợp đồng bảo hiểm!',
-                'code' => 403
-            ]);
-        }
-
         $hd = BaoHiemHopDong::find($request->id);
         if ($hd) {
+            $isAdmin = Auth::user()->hasRole('system') || Auth::user()->hasRole('boss');
+            $isOwner = ($hd->id_user_create == Auth::user()->id);
+            $isSettled = ($hd->soQuyetToan !== null && $hd->soQuyetToan !== '');
+
+            if (!$isAdmin && !$isOwner) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Bạn không có quyền xóa hợp đồng bảo hiểm này!',
+                    'code' => 403
+                ]);
+            }
+            if (!$isAdmin && $isSettled) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Đơn hàng đã tạo Quyết toán, bạn không có quyền xóa!',
+                    'code' => 403
+                ]);
+            }
+
             $id = $hd->id;
             $hd->delete();
 

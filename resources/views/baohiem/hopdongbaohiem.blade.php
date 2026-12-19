@@ -174,7 +174,7 @@
                                     <input type="text" id="add_guest_search" class="form-control" list="add_guest_list" placeholder="Nhập SĐT tìm khách hàng..." required autocomplete="off">
                                     <datalist id="add_guest_list">
                                         @foreach($guests as $guest)
-                                            <option value="{{ $guest->dienThoai }}" data-id="{{ $guest->id }}" data-name="{{ $guest->hoTen }}" data-car="{{ $guest->thongTinXe }}">{{ $guest->hoTen }}</option>
+                                            <option value="{{ $guest->dienThoai }}" data-id="{{ $guest->id }}" data-name="{{ $guest->hoTen }}" data-car="{{ $guest->thongTinXe }}" data-bienso="{{ $guest->bienSo }}" data-sokhung="{{ $guest->soKhung }}" data-somay="{{ $guest->soMay }}">{{ $guest->hoTen }}</option>
                                         @endforeach
                                     </datalist>
                                     <input type="hidden" name="id_guest_baohiem" id="id_guest_baohiem" required>
@@ -299,7 +299,7 @@
                                     <input type="text" id="edit_guest_search" class="form-control" list="edit_guest_list" placeholder="Nhập SĐT tìm khách hàng..." required autocomplete="off">
                                     <datalist id="edit_guest_list">
                                         @foreach($guests as $guest)
-                                            <option value="{{ $guest->dienThoai }}" data-id="{{ $guest->id }}" data-name="{{ $guest->hoTen }}" data-car="{{ $guest->thongTinXe }}">{{ $guest->hoTen }}</option>
+                                            <option value="{{ $guest->dienThoai }}" data-id="{{ $guest->id }}" data-name="{{ $guest->hoTen }}" data-car="{{ $guest->thongTinXe }}" data-bienso="{{ $guest->bienSo }}" data-sokhung="{{ $guest->soKhung }}" data-somay="{{ $guest->soMay }}">{{ $guest->hoTen }}</option>
                                         @endforeach
                                     </datalist>
                                     <input type="hidden" name="eid_guest_baohiem" id="eid_guest_baohiem" required>
@@ -348,6 +348,20 @@
                                 <label>Chiết khấu (giảm giá) (VNĐ)</label>
                                 <input type="text" name="egiamGia" class="form-control" placeholder="Chiết khấu (giảm giá)">
                                 <small id="edit_giamGia_chu" class="form-text text-success font-italic">Không đồng</small>
+                            </div>
+                        </div>
+                        <div class="row">
+                            <div class="col-md-4 form-group">
+                                <label>Biển số</label>
+                                <input type="text" name="ebienSo" class="form-control" placeholder="Biển số xe">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>Số khung</label>
+                                <input type="text" name="esoKhung" class="form-control" placeholder="Số khung">
+                            </div>
+                            <div class="col-md-4 form-group">
+                                <label>Số máy</label>
+                                <input type="text" name="esoMay" class="form-control" placeholder="Số máy">
                             </div>
                         </div>
                         <div class="row">
@@ -780,14 +794,15 @@
                         "data": null,
                         render: function(data, type, row) {
                             let html = '';
-                            if ({{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss')) ? 'true' : 'false' }} || row.id_user_create == {{ Auth::user()->id }}) {
+                            let isAdmin = {{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss')) ? 'true' : 'false' }};
+                            let isOwner = (row.id_user_create == {{ Auth::user()->id }});
+                            let isNotSettled = (row.soQuyetToan === null || row.soQuyetToan === '');
+                            if (isAdmin || (isOwner && isNotSettled)) {
                                 html += `<button class="btn btn-info btn-sm btn-edit" data-id="${row.id}" title="Chỉnh sửa"><i class="fas fa-edit"></i></button> `;
-                            }
-                            if ({{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss')) ? 'true' : 'false' }}) {
                                 html += `<button class="btn btn-danger btn-sm btn-delete" data-id="${row.id}" title="Xóa"><i class="fas fa-trash"></i></button> `;
                             }
                             html += `<button class="btn btn-warning btn-sm btn-duplicate text-white" data-id="${row.id}" title="Nhân bản"><i class="fas fa-copy"></i></button>`;
-                            if (row.soQuyetToan !== null && row.soQuyetToan !== '') {
+                            if (!isNotSettled) {
                                 html += ` <button class="btn btn-success btn-sm btn-print-settlement" data-id="${row.id}" data-guest="${row.guest_name}" title="In Quyết toán"><i class="fas fa-print"></i></button>`;
                             }
                             return html;
@@ -911,6 +926,10 @@
                             $("#editForm input[name=engayHieuLuc]").val(data.ngayHieuLuc);
                             $("#editForm input[name=engayKetThuc]").val(data.ngayKetThuc);
                             $("#editForm select[name=envKinhDoanh]").val(data.nvKinhDoanh);
+                            let guestInfo = response.guest || {};
+                            $("#editForm input[name=ebienSo]").val(guestInfo.bienSo || '');
+                            $("#editForm input[name=esoKhung]").val(guestInfo.soKhung || '');
+                            $("#editForm input[name=esoMay]").val(guestInfo.soMay || '');
                             $("#editModal").modal('show');
                         } else {
                             Toast.fire({
@@ -952,6 +971,12 @@
                         });
 
                         if (response.code == 200) {
+                            if (response.guest) {
+                                let g = response.guest;
+                                $('#edit_guest_list option').filter(function() {
+                                    return $(this).data('id') == g.id;
+                                }).attr('data-bienso', g.bienSo || '').attr('data-sokhung', g.soKhung || '').attr('data-somay', g.soMay || '');
+                            }
                             $("#editForm")[0].reset();
                             $("#editModal").modal('hide');
                             table.ajax.reload();
@@ -997,7 +1022,7 @@
                             
                             // Thêm Option mới vào cả 2 datalist
                             let newOptAdd = $('<option>').val(data.dienThoai).attr('data-id', data.id).attr('data-name', data.hoTen).attr('data-car', data.thongTinXe || '').text(data.hoTen);
-                            let newOptEdit = $('<option>').val(data.dienThoai).attr('data-id', data.id).attr('data-name', data.hoTen).attr('data-car', data.thongTinXe || '').text(data.hoTen);
+                            let newOptEdit = $('<option>').val(data.dienThoai).attr('data-id', data.id).attr('data-name', data.hoTen).attr('data-car', data.thongTinXe || '').attr('data-bienso', data.bienSo || '').attr('data-sokhung', data.soKhung || '').attr('data-somay', data.soMay || '').text(data.hoTen);
                             
                             $('#add_guest_list').append(newOptAdd);
                             $('#edit_guest_list').append(newOptEdit);
@@ -1058,12 +1083,21 @@
                     let id = option.data('id');
                     let name = option.data('name');
                     let car = option.data('car') || '';
+                    let bienSo = option.attr('data-bienso') || '';
+                    let soKhung = option.attr('data-sokhung') || '';
+                    let soMay = option.attr('data-somay') || '';
                     $('#eid_guest_baohiem').val(id);
                     $('#editForm input[name=eloaiXe]').val(car);
+                    $('#editForm input[name=ebienSo]').val(bienSo);
+                    $('#editForm input[name=esoKhung]').val(soKhung);
+                    $('#editForm input[name=esoMay]').val(soMay);
                     $('#edit_guest_info').html('Khách hàng đã chọn: <strong>' + name + '</strong>').removeClass('text-danger').addClass('text-success');
                 } else {
                     $('#eid_guest_baohiem').val('');
                     $('#editForm input[name=eloaiXe]').val('');
+                    $('#editForm input[name=ebienSo]').val('');
+                    $('#editForm input[name=esoKhung]').val('');
+                    $('#editForm input[name=esoMay]').val('');
                     $('#edit_guest_info').html('Nhập SĐT để khớp khách hàng.').removeClass('text-success').addClass('text-danger');
                 }
             });
