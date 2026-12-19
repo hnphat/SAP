@@ -25,15 +25,21 @@ class BaoHiemController extends Controller
     }
 
     public function getListGuestBaoHiem(Request $request) {
-        $from = Carbon::parse($request->from)->startOfDay();
-        $to = Carbon::parse($request->to)->endOfDay();
-        
-        $data = GuestBaoHiem::select('guest_baohiem.*', 'd.surname as creator')
+        $phone = trim($request->get('phone', ''));
+
+        $query = GuestBaoHiem::select('guest_baohiem.*', 'd.surname as creator')
             ->leftJoin('users as u', 'u.id', '=', 'guest_baohiem.id_user_create')
-            ->leftJoin('users_detail as d', 'd.id_user', '=', 'u.id')
-            ->whereBetween('guest_baohiem.created_at', [$from, $to])
-            ->orderBy('guest_baohiem.id', 'desc')
-            ->get();
+            ->leftJoin('users_detail as d', 'd.id_user', '=', 'u.id');
+
+        if ($phone !== '') {
+            $query->where('guest_baohiem.dienThoai', 'like', '%' . $phone . '%');
+        } else {
+            $from = Carbon::parse($request->from)->startOfDay();
+            $to = Carbon::parse($request->to)->endOfDay();
+            $query->whereBetween('guest_baohiem.created_at', [$from, $to]);
+        }
+
+        $data = $query->orderBy('guest_baohiem.id', 'desc')->get();
             
         return response()->json([
             'type' => 'success',
@@ -113,7 +119,7 @@ class BaoHiemController extends Controller
     public function getGuestBaoHiemEdit(Request $request) {
         $guest = GuestBaoHiem::find($request->id);
         if ($guest) {
-            if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || $guest->id_user_create == Auth::user()->id)) {
+            if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || Auth::user()->hasRole('nv_baohiem') || $guest->id_user_create == Auth::user()->id)) {
                 return response()->json([
                     'type' => 'error',
                     'message' => 'Bạn không có quyền chỉnh sửa khách hàng này!',
@@ -152,7 +158,7 @@ class BaoHiemController extends Controller
             ]);
         }
 
-        if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || $guest->id_user_create == Auth::user()->id)) {
+        if (!(Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || Auth::user()->hasRole('nv_baohiem') || $guest->id_user_create == Auth::user()->id)) {
             return response()->json([
                 'type' => 'error',
                 'message' => 'Bạn không có quyền chỉnh sửa khách hàng này!',
@@ -1284,6 +1290,208 @@ class BaoHiemController extends Controller
         $nhatKy->thoiGian = Date("H:i:s");
         $nhatKy->chucNang = "Bảo hiểm - Quyết toán";
         $nhatKy->noiDung = "In lại Quyết toán " . $soBG . " cho khách hàng: " . $guest->hoTen;
+        $nhatKy->ghiChu = Carbon::now();
+        $nhatKy->save();
+
+        // Download và tự động xóa file sau khi gởi đi
+        return response()->download($pathToSave, $fileName)->deleteFileAfterSend(true);
+    }
+
+    public function createQuote(Request $request) {
+        if (empty($request->selected_ids)) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Vui lòng chọn ít nhất một bản ghi từ danh sách dữ liệu để thực hiện tạo Báo giá',
+                'code' => 400
+            ], 200);
+        }
+
+        $ids = explode(',', $request->selected_ids);
+        $contracts = BaoHiemHopDong::whereIn('id', $ids)->get();
+
+        if ($contracts->isEmpty()) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Không tìm thấy các đơn hàng bảo hiểm đã chọn!',
+                'code' => 404
+            ], 200);
+        }
+
+        // Kiểm tra tính đồng nhất của id_guest_baohiem và nvKinhDoanh (cho phép chọn dòng đã có soQuyetToan)
+        $guestId = null;
+        $nvKinhDoanh = null;
+        foreach ($contracts as $contract) {
+            if ($guestId === null) {
+                $guestId = $contract->id_guest_baohiem;
+            } elseif ($guestId != $contract->id_guest_baohiem) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Các đơn hàng được chọn phải thuộc về cùng một khách hàng!',
+                    'code' => 400
+                ], 200);
+            }
+
+            $currentStaff = trim($contract->nvKinhDoanh ?? '');
+            if ($nvKinhDoanh === null) {
+                $nvKinhDoanh = $currentStaff;
+            } elseif ($nvKinhDoanh !== $currentStaff) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Nhân viên kinh doanh của dữ liệu chọn đang khác nhau không thể tạo báo giá',
+                    'code' => 400
+                ], 200);
+            }
+        }
+
+        // Lấy thông tin khách hàng
+        $guest = GuestBaoHiem::find($guestId);
+        if (!$guest) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Không tìm thấy thông tin khách hàng!',
+                'code' => 404
+            ], 200);
+        }
+
+        // Lấy thông tin created_at của dữ liệu có id cao nhất
+        $maxIdContract = $contracts->sortByDesc('id')->first();
+        $createdAt = Carbon::parse($maxIdContract->created_at);
+        $ngay = $createdAt->format('d');
+        $thang = $createdAt->format('m');
+        $nam = $createdAt->format('Y');
+
+        // Số báo giá cố định dạng BG-YYYYMM (không lưu DB)
+        $soBG = 'BG-' . $nam . $thang;
+        $yeuCau = $request->yeuCau;
+
+        // Đường dẫn tệp template
+        $templatePath = public_path('template/BAOHIEM/BAOPHIBAOHIEM.docx');
+        if (!file_exists($templatePath)) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Không tìm thấy tệp mẫu BAOPHIBAOHIEM.docx tại thư mục public/template/BAOHIEM/',
+                'code' => 404
+            ], 200);
+        }
+
+        // Xử lý tạo tệp Word
+        $templateProcessor = new TemplateProcessor($templatePath);
+
+        // Dọn dẹp XML để loại bỏ các thẻ Word tự động chèn vào giữa các ký tự của placeholder
+        $cleanXmlFunc = function($xml) {
+            $xml = preg_replace('/<(?:w:proofErr|w:noProof)[^>]*?>/', '', $xml);
+            return preg_replace_callback('/\$[^\{]*?\{([^\}]+)\}/', function($match) {
+                return '${' . strip_tags($match[1]) . '}';
+            }, $xml);
+        };
+
+        // Sử dụng Reflection để cập nhật các thuộc tính protected của TemplateProcessor
+        $reflection = new \ReflectionClass($templateProcessor);
+
+        $mainPartProp = $reflection->getProperty('tempDocumentMainPart');
+        $mainPartProp->setAccessible(true);
+        $mainPartProp->setValue($templateProcessor, $cleanXmlFunc($mainPartProp->getValue($templateProcessor)));
+
+        $headersProp = $reflection->getProperty('tempDocumentHeaders');
+        $headersProp->setAccessible(true);
+        $headersProp->setValue($templateProcessor, array_map($cleanXmlFunc, $headersProp->getValue($templateProcessor)));
+
+        $footersProp = $reflection->getProperty('tempDocumentFooters');
+        $footersProp->setAccessible(true);
+        $footersProp->setValue($templateProcessor, array_map($cleanXmlFunc, $footersProp->getValue($templateProcessor)));
+
+        // Lấy người tạo từ đơn hàng có ID lớn nhất
+        $creator = User::find($maxIdContract->id_user_create);
+        $creatorName = '';
+        if ($creator) {
+            $creatorName = $creator->userDetail ? $creator->userDetail->surname : $creator->name;
+        }
+
+        // Người bán: nvKinhDoanh nếu không có sẽ lấy tên id_user_create
+        $nguoiBan = $maxIdContract->nvKinhDoanh ?: $creatorName;
+
+        // Đổ dữ liệu chung vào template
+        $templateProcessor->setValues([
+            'ngay' => $ngay,
+            'thang' => $thang,
+            'nam' => $nam,
+            'soBG' => $soBG,
+            'khachHang' => $guest->hoTen,
+            'dienThoai' => $guest->dienThoai,
+            'diaChi' => $guest->diaChi,
+            'bienSo' => $guest->bienSo ?: '',
+            'thongTinXe' => $guest->thongTinXe ?: '',
+            'soKhung' => $guest->soKhung ?: '',
+            'nguoiTao' => $creatorName,
+            'nguoiBan' => $nguoiBan,
+            'yeuCau' => $yeuCau ?: ''
+        ]);
+
+        // Đổ dữ liệu bảng
+        $tt = "";
+        $noiDung = "";
+        $donGia = "";
+        $chietKhau = "";
+        $thanhTien = "";
+        $tongCong = 0;
+
+        $index = 1;
+        foreach ($contracts as $c) {
+            $thanhTienVal = $c->tongPhi - $c->giamGia;
+            $tongCong += $thanhTienVal;
+
+            $tt .= $index . '<w:br/>';
+            $noiDung .= $c->loaiHinhBaoHiem . '<w:br/>';
+            $donGia .= number_format($c->tongPhi) . '<w:br/>';
+            $chietKhau .= number_format($c->giamGia) . '<w:br/>';
+            $thanhTien .= number_format($thanhTienVal) . '<w:br/>';
+
+            $index++;
+        }
+
+        // Loại bỏ thẻ <w:br/> ở dòng cuối để tránh khoảng trống thừa
+        $tt = rtrim($tt, '<w:br/>');
+        $noiDung = rtrim($noiDung, '<w:br/>');
+        $donGia = rtrim($donGia, '<w:br/>');
+        $chietKhau = rtrim($chietKhau, '<w:br/>');
+        $thanhTien = rtrim($thanhTien, '<w:br/>');
+
+        $templateProcessor->setValue('tt', $tt);
+        $templateProcessor->setValue('noiDung', $noiDung);
+        $templateProcessor->setValue('donGia', $donGia);
+        $templateProcessor->setValue('chietKhau', $chietKhau);
+        $templateProcessor->setValue('thanhTien', $thanhTien);
+
+        // Tổng cộng & chữ
+        $templateProcessor->setValue('tongCong', number_format($tongCong));
+
+        // Chuyển tiền thành chữ
+        $tienBangChuText = \HelpFunction::convert($tongCong);
+        if ($tienBangChuText) {
+            $tienBangChuText = trim($tienBangChuText);
+            $firstChar = mb_substr($tienBangChuText, 0, 1, 'UTF-8');
+            $rest = mb_substr($tienBangChuText, 1, null, 'UTF-8');
+            $tienBangChu = mb_strtoupper($firstChar, 'UTF-8') . $rest . ' đồng';
+        } else {
+            $tienBangChu = 'Không đồng';
+        }
+        $templateProcessor->setValue('tienBangChu', $tienBangChu);
+
+        // Lưu tệp tạm thời
+        $tempDir = public_path('template/BAOHIEM');
+        if (!file_exists($tempDir)) {
+            mkdir($tempDir, 0755, true);
+        }
+        $fileName = 'Bao_gia_BH_' . \HelpFunction::changeTitle($guest->hoTen) . '_' . date('YmdHis') . '.docx';
+        $pathToSave = $tempDir . '/' . $fileName;
+        $templateProcessor->saveAs($pathToSave);
+
+        // Ghi nhật ký hệ thống
+        $nhatKy = new NhatKy();
+        $nhatKy->id_user = Auth::user()->id;
+        $nhatKy->thoiGian = Date("H:i:s");
+        $nhatKy->chucNang = "Bảo hiểm - Báo giá";
+        $nhatKy->noiDung = "Tạo Báo giá " . $soBG . " cho khách hàng: " . $guest->hoTen;
         $nhatKy->ghiChu = Carbon::now();
         $nhatKy->save();
 

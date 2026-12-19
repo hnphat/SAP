@@ -51,6 +51,7 @@
                                         <button id="pressImport" class="btn btn-primary" data-toggle="modal" data-target="#importModal"><span class="fas fa-file-import"></span> Nhập Excel</button>
                                     @endif
                                     <button id="btnCreateSettlement" class="btn btn-info"><span class="fas fa-file-word"></span> Tạo Quyết toán</button>
+                                    <button id="btnCreateQuote" class="btn btn-secondary"><span class="fas fa-file-invoice"></span> Tạo Báo giá</button>
                                     @if ($data['openCallBH'] == 1) 
                                         <button id="btnCustomerCare" class="btn btn-warning text-white"><span class="fas fa-headset"></span> Khách hàng cần chăm sóc</button>
                                     @endif
@@ -227,7 +228,7 @@
                         <div class="row">
                             <div class="col-md-4 form-group">
                                 <label>Loại xe</label>
-                                <input type="text" name="loaiXe" class="form-control" readonly placeholder="Loại xe">
+                                <input type="text" name="loaiXe" class="form-control" placeholder="Loại xe">
                             </div>
                             <div class="col-md-4 form-group">
                                 <label>Năm sản xuất</label>
@@ -352,7 +353,7 @@
                         <div class="row">
                             <div class="col-md-4 form-group">
                                 <label>Loại xe</label>
-                                <input type="text" name="eloaiXe" class="form-control" readonly placeholder="Loại xe">
+                                <input type="text" name="eloaiXe" class="form-control" placeholder="Loại xe">
                             </div>
                             <div class="col-md-4 form-group">
                                 <label>Năm sản xuất</label>
@@ -481,6 +482,37 @@
                     <div class="modal-footer">
                         <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
                         <button type="submit" id="btnSubmitSettlement" class="btn btn-info">Tạo Quyết toán (.docx)</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Quote -->
+    <div class="modal fade" id="quoteModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title">TẠO BÁO GIÁ BẢO HIỂM</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <form id="quoteForm" autocomplete="off">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="selected_ids" id="quote_selected_contract_ids">
+                    <div class="modal-body">
+                        <div class="alert alert-secondary">
+                            Đang chọn <strong id="quote_selected_count">0</strong> đơn hàng bảo hiểm để tạo báo giá.
+                        </div>
+                        <div class="form-group">
+                            <label>Yêu cầu Báo giá <span class="text-danger">*</span></label>
+                            <textarea name="yeuCau" id="quote_yeuCau" class="form-control" rows="3" placeholder="Nhập yêu cầu Báo giá..." required></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Hủy</button>
+                        <button type="submit" id="btnSubmitQuote" class="btn btn-primary">Tạo Báo giá (.docx)</button>
                     </div>
                 </form>
             </div>
@@ -1401,6 +1433,140 @@
                         Toast.fire({
                             icon: 'error',
                             title: 'Không thể tạo Quyết toán lúc này, vui lòng thử lại!'
+                        });
+                    }
+                });
+            });
+
+            // Xử lý sự kiện click nút "Tạo Báo giá"
+            $('#btnCreateQuote').click(function() {
+                let selectedRows = [];
+                let guestId = null;
+                let sameGuest = true;
+                let nvKinhDoanh = null;
+                let sameNvKinhDoanh = true;
+
+                $('.row-checkbox:checked').each(function() {
+                    let rowData = table.row($(this).closest('tr')).data();
+                    if (rowData) {
+                        selectedRows.push(rowData);
+                        if (guestId === null) {
+                            guestId = rowData.id_guest_baohiem;
+                        } else if (guestId != rowData.id_guest_baohiem) {
+                            sameGuest = false;
+                        }
+
+                        let currentStaff = (rowData.nvKinhDoanh || '').toString().trim();
+                        if (nvKinhDoanh === null) {
+                            nvKinhDoanh = currentStaff;
+                        } else if (nvKinhDoanh !== currentStaff) {
+                            sameNvKinhDoanh = false;
+                        }
+                    }
+                });
+
+                if (selectedRows.length === 0) {
+                    Toast.fire({
+                        icon: 'warning',
+                        title: 'Vui lòng chọn ít nhất một bản ghi từ danh sách dữ liệu để thực hiện tạo Báo giá'
+                    });
+                    return;
+                }
+
+                if (!sameGuest) {
+                    Toast.fire({
+                        icon: 'error',
+                        title: 'Các đơn hàng được chọn phải thuộc về cùng một khách hàng!'
+                    });
+                    return;
+                }
+
+                if (!sameNvKinhDoanh) {
+                    Toast.fire({
+                        icon: 'error',
+                        title: 'Nhân viên kinh doanh của dữ liệu chọn đang khác nhau không thể tạo báo giá'
+                    });
+                    return;
+                }
+
+                // Reset form và hiển thị modal
+                $('#quoteForm')[0].reset();
+                $('#quote_selected_count').text(selectedRows.length);
+                let selectedIds = selectedRows.map(row => row.id);
+                $('#quote_selected_contract_ids').val(selectedIds.join(','));
+                $('#quoteModal').modal('show');
+            });
+
+            // Xử lý submit form Báo giá để xuất file Word
+            $('#quoteForm').submit(function(e) {
+                e.preventDefault();
+                let formData = $(this).serialize();
+
+                Swal.fire({
+                    title: 'Đang tạo báo giá...',
+                    text: 'Vui lòng chờ trong giây lát.',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+
+                $.ajax({
+                    url: "{{ url('management/baohiem/hopdongbaohiem/create-quote') }}",
+                    type: "POST",
+                    data: formData,
+                    xhrFields: {
+                        responseType: 'blob'
+                    },
+                    success: function(response, status, xhr) {
+                        Swal.close();
+
+                        // Kiểm tra Content-Type để phát hiện lỗi JSON được bọc trong blob
+                        let contentType = xhr.getResponseHeader("content-type");
+                        if (contentType && contentType.indexOf("application/json") !== -1) {
+                            let reader = new FileReader();
+                            reader.onload = function() {
+                                let errObj = JSON.parse(this.result);
+                                Toast.fire({
+                                    icon: errObj.type || 'error',
+                                    title: errObj.message || 'Có lỗi xảy ra!'
+                                });
+                            };
+                            reader.readAsText(response);
+                            return;
+                        }
+
+                        // Thực hiện tải file xuống
+                        let blob = new Blob([response], { type: "application/vnd.openxmlformats-officedocument.wordprocessingml.document" });
+                        let link = document.createElement('a');
+                        link.href = window.URL.createObjectURL(blob);
+
+                        let filename = "BaoGia.docx";
+                        let disposition = xhr.getResponseHeader('Content-Disposition');
+                        if (disposition && disposition.indexOf('attachment') !== -1) {
+                            let filenameRegex = /filename[^;=\n]*=((['"]).*?\2|[^;\n]*)/;
+                            let matches = filenameRegex.exec(disposition);
+                            if (matches != null && matches[1]) {
+                                filename = matches[1].replace(/['"]/g, '');
+                            }
+                        }
+                        link.download = filename;
+                        document.body.appendChild(link);
+                        link.click();
+                        document.body.removeChild(link);
+
+                        Toast.fire({
+                            icon: 'success',
+                            title: 'Tạo Báo giá thành công!'
+                        });
+
+                        $('#quoteModal').modal('hide');
+                    },
+                    error: function(xhr) {
+                        Swal.close();
+                        Toast.fire({
+                            icon: 'error',
+                            title: 'Không thể tạo Báo giá lúc này, vui lòng thử lại!'
                         });
                     }
                 });

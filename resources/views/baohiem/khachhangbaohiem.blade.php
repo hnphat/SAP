@@ -58,6 +58,10 @@
                                                 <label>Đến ngày:</label>
                                                 <input type="date" id="to_date" name="to_date" class="form-control" value="{{ date('Y-m-d') }}">
                                             </div>
+                                            <div class="col-sm-3">
+                                                <label>Số điện thoại:</label>
+                                                <input type="text" id="search_phone" name="search_phone" class="form-control" placeholder="Nhập số điện thoại...">
+                                            </div>
                                             <div class="col-sm-2">
                                                 <button type="button" id="btnSearch" class="btn btn-primary btn-block"><i class="fas fa-search"></i> Tìm kiếm</button>
                                             </div>
@@ -297,6 +301,7 @@
                     data: function(d) {
                         d.from = $("#from_date").val();
                         d.to = $("#to_date").val();
+                        d.phone = $("#search_phone").val().trim();
                     }
                 },
                 "columnDefs": [ {
@@ -336,7 +341,7 @@
                         "data": null,
                         render: function(data, type, row) {
                             let html = '';
-                            if ({{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss')) ? 'true' : 'false' }} || row.id_user_create == {{ Auth::user()->id }}) {
+                            if ({{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss') || Auth::user()->hasRole('nv_baohiem')) ? 'true' : 'false' }} || row.id_user_create == {{ Auth::user()->id }}) {
                                 html += `<button class="btn btn-info btn-sm btn-edit" data-id="${row.id}"><i class="fas fa-edit"></i></button> `;
                             }
                             if ({{ (Auth::user()->hasRole('system') || Auth::user()->hasRole('boss')) ? 'true' : 'false' }}) {
@@ -358,6 +363,13 @@
             // Search trigger
             $("#btnSearch").click(function(){
                 table.ajax.reload();
+            });
+
+            $("#search_phone").keypress(function(e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    table.ajax.reload();
+                }
             });
 
             // Form Add submit
