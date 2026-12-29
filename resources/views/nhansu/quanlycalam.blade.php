@@ -51,6 +51,7 @@
                                     <th>Ra sáng</th>
                                     <th>Vào chiều</th>
                                     <th>Ra chiều</th>
+                                    <th>IP chấm công</th>
                                     <th>Số NV áp dụng</th>
                                     <th>Ghi chú</th>
                                     <th>Tác vụ</th>
@@ -115,6 +116,10 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="form-group mt-2">
+                            <label>IP chấm công <small class="text-muted">(Có thể nhập nhiều IP, cách nhau bằng dấu phẩy; để trống nếu dùng IP mặc định)</small></label>
+                            <input type="text" name="ip_cham_cong" class="form-control" placeholder="VD: 115.78.73.52, 203.210.232.175">
                         </div>
                         <div class="form-group mt-2">
                             <label>Ghi chú</label>
@@ -183,6 +188,10 @@
                                     </div>
                                 </div>
                             </div>
+                        </div>
+                        <div class="form-group mt-2">
+                            <label>IP chấm công <small class="text-muted">(Có thể nhập nhiều IP, cách nhau bằng dấu phẩy; để trống nếu dùng IP mặc định)</small></label>
+                            <input type="text" name="ip_cham_cong" id="edit_ip_cham_cong" class="form-control" placeholder="VD: 115.78.73.52, 203.210.232.175">
                         </div>
                         <div class="form-group mt-2">
                             <label>Ghi chú</label>
@@ -270,6 +279,15 @@
                         }
                     },
                     {
+                        data: 'ip_cham_cong',
+                        render: function(data) {
+                            if (data && data.trim() !== '') {
+                                return data.split(',').map(ip => '<span class="badge badge-primary mr-1">' + ip.trim() + '</span>').join('');
+                            }
+                            return '<span class="text-muted"><i>Mặc định</i></span>';
+                        }
+                    },
+                    {
                         data: 'phan_ca_count',
                         render: function(data) {
                             if (data > 0) {
@@ -340,6 +358,7 @@
                     $("#edit_ra_sang").val(currentItem.ra_sang);
                     $("#edit_vao_chieu").val(currentItem.vao_chieu);
                     $("#edit_ra_chieu").val(currentItem.ra_chieu);
+                    $("#edit_ip_cham_cong").val(currentItem.ip_cham_cong);
                     $("#edit_ghi_chu").val(currentItem.ghi_chu);
                     $("#editModal").modal('show');
                 }

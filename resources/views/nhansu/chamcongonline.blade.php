@@ -41,7 +41,7 @@
                     {{csrf_field()}}
                     <div>
                         <input type="hidden" name="getNowTimer" id="getNowTimer">
-                        <p id="viTriNot" style="display: none;">Trạng thái vị trí: <strong class="text-danger">Đang không ở Công ty</strong></p>
+                        <p id="viTriNot" style="display: none;">Trạng thái vị trí: <strong class="text-danger" id="viTriNotText">Đang không ở Công ty</strong></p>
                         <p id="viTriHas" style="display: none;">Trạng thái vị trí: <strong class="text-success">Đang ở Công ty</strong></p>
                         <input type="hidden" name="statusPos" id="statusPos">
                         <p class="text-center"><strong style="font-size:39pt;" id="showTimeNow"></strong></p>
@@ -469,11 +469,33 @@
             if (!el) return;
 
             const pad = (n) => n.toString().padStart(2, '0');
+            const initialServerMs = {{ isset($serverTimeMs) ? $serverTimeMs : 'Date.now()' }};
+            let serverOffsetMs = initialServerMs - Date.now();
+
+            window.syncServerTime = function(serverTimeMs) {
+                if (typeof serverTimeMs === 'number' && !isNaN(serverTimeMs)) {
+                    serverOffsetMs = serverTimeMs - Date.now();
+                    updateTime();
+                }
+            };
 
             function updateTime() {
-                const now = new Date();
-                const hh = pad(now.getHours());
-                const mm = pad(now.getMinutes());
+                const now = new Date(Date.now() + serverOffsetMs);
+                let hh, mm;
+                try {
+                    const vnParts = new Intl.DateTimeFormat('en-GB', {
+                        timeZone: 'Asia/Ho_Chi_Minh',
+                        hour: '2-digit',
+                        minute: '2-digit',
+                        hour12: false
+                    }).formatToParts(now);
+                    hh = vnParts.find(p => p.type === 'hour').value;
+                    mm = vnParts.find(p => p.type === 'minute').value;
+                    if (hh === '24') hh = '00';
+                } catch (e) {
+                    hh = pad(now.getHours());
+                    mm = pad(now.getMinutes());
+                }
                 el.textContent = hh + ':' + mm;
                 sttTimer.value = hh + ':' + mm;
             }   
@@ -494,11 +516,15 @@
                     },
                     success: function(response) {
                         if (response.code === 200) {
+                            if (response.serverTimeMs && window.syncServerTime) {
+                                window.syncServerTime(response.serverTimeMs);
+                            }
                             if (response.result === 1) {
                                 $("#viTriNot").hide();
                                 $("#viTriHas").show();
                                 $("#statusPos").val(1);
                             } else {
+                                $("#viTriNotText").text(response.message ? response.message : "Đang không ở Công ty");
                                 $("#viTriNot").show();
                                 $("#viTriHas").hide();
                                 $("#statusPos").val(0);

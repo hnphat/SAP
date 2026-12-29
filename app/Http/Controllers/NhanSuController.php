@@ -4306,7 +4306,8 @@ class NhanSuController extends Controller
     }
 
     public function onlineChamCong() {
-        return view("nhansu.chamcongonline");
+        $serverTimeMs = round(microtime(true) * 1000);
+        return view("nhansu.chamcongonline", compact('serverTimeMs'));
     }
 
     public function kiemTraTrangThaiThietBi(Request $request) {
@@ -4340,22 +4341,49 @@ class NhanSuController extends Controller
         }
     }
 
+    private function checkIpViTriTheoCa($userId, $ipClient) {
+        $phanCaUser = PhanCaNhanVien::with('caLam')->where('id_user', $userId)->first();
+        if ($phanCaUser && $phanCaUser->caLam && !empty(trim($phanCaUser->caLam->ip_cham_cong))) {
+            $allowedIps = array_filter(array_map('trim', explode(',', $phanCaUser->caLam->ip_cham_cong)));
+            $isValid = in_array($ipClient, $allowedIps);
+            $tenCa = $phanCaUser->caLam->ten_ca;
+            return [
+                'valid' => $isValid,
+                'by_ca' => true,
+                'ten_ca' => $tenCa,
+                'message' => $isValid ? 'Đang ở Công ty' : 'Đang không ở Công ty thuộc ca phân công (' . $tenCa . ')'
+            ];
+        }
+
+        $defaultIps = ['115.78.73.52', '203.210.232.175'];
+        $isValid = in_array($ipClient, $defaultIps);
+        return [
+            'valid' => $isValid,
+            'by_ca' => false,
+            'ten_ca' => ($phanCaUser && $phanCaUser->caLam) ? $phanCaUser->caLam->ten_ca : null,
+            'message' => $isValid ? 'Đang ở Công ty' : 'Đang không ở Công ty'
+        ];
+    }
+
     public function kiemTraTrangThaiViTri(Request $request) {
         $ipClient = $request->ip();
-        $ipCheck1 = "115.78.73.52";
-        $ipCheck2 = "203.210.232.175";
-        if ($ipClient == $ipCheck1 || $ipClient == $ipCheck2) {
+        $checkIp = $this->checkIpViTriTheoCa(Auth::user()->id, $ipClient);
+        if ($checkIp['valid']) {
             return response()->json([
                 'type' => 'success',
-                'ipWan' => request()->ip(),
                 'result' => 1, // Đang ở công ty
+                'ten_ca' => $checkIp['ten_ca'],
+                'message' => $checkIp['message'],
+                'serverTimeMs' => round(microtime(true) * 1000),
                 'code' => 200
             ]); 
         } else {
             return response()->json([
                 'type' => 'info',
-                'ipWan' => request()->ip(),
                 'result' => 0, // Không ở công ty
+                'ten_ca' => $checkIp['ten_ca'],
+                'message' => $checkIp['message'],
+                'serverTimeMs' => round(microtime(true) * 1000),
                 'code' => 200
             ]);  
         }
@@ -4386,12 +4414,17 @@ class NhanSuController extends Controller
         $getStatusPos = $request->statusPos;
         $getBuoiChamCong = $request->buoiChamCong;
         $getLoaiChamCong = $request->loaiChamCong;
-        $getTimerNow = $request->getNowTimer;
-        
-        if ($getStatusPos != 1) {
+        // Luôn lấy thời gian thực tế từ máy chủ (không phụ thuộc thiết bị người dùng)
+        $getTimerNow = date('H:i');
+
+        $checkIp = $this->checkIpViTriTheoCa(Auth::user()->id, $request->ip());
+        if ($getStatusPos != 1 || !$checkIp['valid']) {
+            $errMsg = (!$checkIp['valid'] && $checkIp['by_ca'])
+                ? $checkIp['message'] . ', hãy truy cập wifi của ca phân công và thử lại!'
+                : 'Bạn đang không ở Công ty, hãy truy cập wifi của Công ty và thử lại!';
             return response()->json([
                 'type' => 'error',
-                'message' => 'Bạn đang không ở Công ty, hãy truy cập wifi của Công ty và thử lại!',
+                'message' => $errMsg,
                 'code' => 500,
                 'key' => "s2"
             ]);
@@ -4587,16 +4620,15 @@ class NhanSuController extends Controller
         $chamcong->buoichamcong = $buoiXacDinh;
         $chamcong->loaichamcong = $loaiXacDinh;
         $chamcong->thoigianchamcong = $getTimerNow;
-        // Xử lý đã chấm rồi hay chưa và xử lý hack vị trí
-        $ipClient = $request->ip();
-        $ipCheck1 = "115.78.73.52";
-        $ipCheck2 = "203.210.232.175";
-        if ($ipClient == $ipCheck1 || $ipClient == $ipCheck2) {
-        } else {
+        // Kiểm tra lại vị trí theo ca trước khi lưu
+        if (!$checkIp['valid']) {
+            $errMsg = $checkIp['by_ca']
+                ? $checkIp['message'] . ', hãy truy cập wifi của ca phân công và thử lại!'
+                : 'Bạn đang không ở Công ty, hãy truy cập wifi của Công ty và thử lại!';
             return response()->json([
                 'type' => 'error',               
                 'code' => 500,
-                'message' => 'Bạn đang không ở Công ty, hãy truy cập wifi của Công ty và thử lại!',
+                'message' => $errMsg,
                 'key' => "s2"
             ]);  
         }
@@ -6039,6 +6071,7 @@ class NhanSuController extends Controller
         $caLam->ra_sang = $request->ra_sang;
         $caLam->vao_chieu = $request->vao_chieu;
         $caLam->ra_chieu = $request->ra_chieu;
+        $caLam->ip_cham_cong = $request->ip_cham_cong ? trim($request->ip_cham_cong) : null;
         $caLam->ghi_chu = $request->ghi_chu;
         $caLam->save();
 
@@ -6090,6 +6123,7 @@ class NhanSuController extends Controller
         $caLam->ra_sang = $request->ra_sang;
         $caLam->vao_chieu = $request->vao_chieu;
         $caLam->ra_chieu = $request->ra_chieu;
+        $caLam->ip_cham_cong = $request->ip_cham_cong ? trim($request->ip_cham_cong) : null;
         $caLam->ghi_chu = $request->ghi_chu;
         $caLam->save();
 

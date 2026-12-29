@@ -8,7 +8,7 @@ class CaLam extends Model
 {
     protected $table = 'ca_lam';
     protected $fillable = [
-        'ten_ca', 'vao_sang', 'ra_sang', 'vao_chieu', 'ra_chieu', 'ghi_chu'
+        'ten_ca', 'vao_sang', 'ra_sang', 'vao_chieu', 'ra_chieu', 'ip_cham_cong', 'ghi_chu'
     ];
 
     public function phanCa() {
