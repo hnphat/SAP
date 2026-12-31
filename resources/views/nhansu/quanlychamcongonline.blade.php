@@ -48,16 +48,29 @@
                                 <div class="tab-content" id="custom-tabs-one-tabContent">
                                     <div class="tab-pane fade show active" id="custom-tabs-one-home" role="tabpanel" aria-labelledby="custom-tabs-one-home-tab">
                                         <div class="row">
-                                             <div class="col-sm-3">
+                                             <div class="col-sm-2">
                                                 <div class="form-group">
                                                     <label>Từ</label>
                                                     <input type="date" name="chonNgayOne" value="<?php echo Date('Y-m-d');?>" class="form-control">
                                                 </div>
                                             </div>
-                                            <div class="col-sm-3">
+                                            <div class="col-sm-2">
                                                 <div class="form-group">
                                                     <label>Đến</label>
                                                     <input type="date" name="chonNgayTwo" value="<?php echo Date('Y-m-d');?>" class="form-control">
+                                                </div>
+                                            </div>
+                                            <div class="col-sm-3">
+                                                <div class="form-group">
+                                                    <label>Nhân viên</label>
+                                                    <select name="nhanVien" id="nhanVien" class="form-control">
+                                                        <option value="0">Tất cả</option>
+                                                        @if(isset($users))
+                                                            @foreach($users as $u)
+                                                                <option value="{{$u->id}}">{{$u->name}} - {{$u->userDetail ? $u->userDetail->surname : ''}}</option>
+                                                            @endforeach
+                                                        @endif
+                                                    </select>
                                                 </div>
                                             </div>
                                             <div class="col-sm-1">
@@ -105,6 +118,71 @@
         </div>
         <!-- /.content -->
     </div>      
+
+    @if(\Illuminate\Support\Facades\Auth::user()->hasRole('system') || \Illuminate\Support\Facades\Auth::user()->hasRole('hcns'))
+    <!-- Modal Cập nhật Buổi / Loại Chấm công Online -->
+    <div class="modal fade" id="editChamCongModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header bg-secondary text-white">
+                    <h5 class="modal-title font-weight-bold">Cập nhật Chấm công Online</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <form id="editChamCongForm" autocomplete="off">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="id" id="edit_cc_id">
+                    <div class="modal-body">
+                        <div class="form-group mb-2">
+                            <label class="mb-1">Nhân viên</label>
+                            <input type="text" id="edit_cc_nhanvien" class="form-control" readonly>
+                        </div>
+                        <div class="row">
+                            <div class="col-sm-6">
+                                <div class="form-group mb-2">
+                                    <label class="mb-1">Ngày chấm công</label>
+                                    <input type="text" id="edit_cc_ngay" class="form-control" readonly>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group mb-2">
+                                    <label class="mb-1">Thời gian</label>
+                                    <input type="text" id="edit_cc_thoigian" class="form-control" readonly>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="row mt-2">
+                            <div class="col-sm-6">
+                                <div class="form-group">
+                                    <label>Buổi chấm công <span class="text-danger">*</span></label>
+                                    <select name="buoichamcong" id="edit_cc_buoi" class="form-control" required>
+                                        <option value="1">Sáng</option>
+                                        <option value="2">Chiều</option>
+                                        <option value="3">Tối</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-sm-6">
+                                <div class="form-group">
+                                    <label>Loại chấm công <span class="text-danger">*</span></label>
+                                    <select name="loaichamcong" id="edit_cc_loai" class="form-control" required>
+                                        <option value="1">Vào</option>
+                                        <option value="2">Ra</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Đóng</button>
+                        <button type="submit" id="btnSaveEditChamCong" class="btn btn-primary">Lưu cập nhật</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+    @endif
 @endsection
 @section('script')
     <!-- jQuery -->
@@ -134,9 +212,11 @@
         });
 
         // show data
+        const canUpdateChamCong = {{ (\Illuminate\Support\Facades\Auth::user()->hasRole('system') || \Illuminate\Support\Facades\Auth::user()->hasRole('hcns')) ? 'true' : 'false' }};
         $(document).ready(function() {
             let from = $("input[name=chonNgayOne]").val();
             let to = $("input[name=chonNgayTwo]").val(); 
+            let idUser = $("#nhanVien").val() || 0;
             var table = $('#dataTable').DataTable({
                 // paging: false,    use to show all data
                 responsive: true,
@@ -144,7 +224,7 @@
                 buttons: [
                     'copy', 'csv', 'excel', 'pdf', 'print'
                 ],
-                ajax: "{{ url('management/nhansu/chamcongonline/getlist') }}" + '?from=' + from + "&to=" + to,
+                ajax: "{{ url('management/nhansu/chamcongonline/getlist') }}" + '?from=' + from + "&to=" + to + "&idUser=" + idUser,
                 "order": [
                     [ 1, 'desc' ]
                 ],
@@ -221,9 +301,13 @@
                         "data": null,
                         render: function(data, type, row) { 
                             if (row.typeApprove == 0) {
-                                return "<button id='approve' data-id='"+row.id+"' class='btn btn-info btn-sm'>Duyệt</button>&nbsp;&nbsp;"+
+                                let btns = "<button id='approve' data-id='"+row.id+"' class='btn btn-info btn-sm'>Duyệt</button>&nbsp;&nbsp;"+
                                 "&nbsp;<button id='notApprove' data-id='"+row.id+"' class='btn btn-warning btn-sm'>Không Duyệt</button>&nbsp;" +
                                 "&nbsp;<button id='delete' data-id='"+row.id+"' class='btn btn-danger btn-sm'><span class='fas fa-times-circle'></span></button>";
+                                if (canUpdateChamCong) {
+                                    btns += "&nbsp;&nbsp;<button id='editChamCong' data-id='"+row.id+"' class='btn btn-secondary btn-sm'>Cập nhật</button>";
+                                }
+                                return btns;
                             } else {
                                 return "<button id='revert' data-id='"+row.id+"' class='btn btn-primary btn-sm'>Hoàn trạng</button>";
                             }                         
@@ -241,8 +325,13 @@
             $("#xemReport").click(function(){
                 let from = $("input[name=chonNgayOne]").val();
                 let to = $("input[name=chonNgayTwo]").val();               
+                let idUser = $("#nhanVien").val() || 0;
                 let urlpathcurrent = "{{ url('management/nhansu/chamcongonline/getlist') }}";
-                table.ajax.url( urlpathcurrent + '?from=' + from + "&to=" + to).load();
+                table.ajax.url( urlpathcurrent + '?from=' + from + "&to=" + to + "&idUser=" + idUser).load();
+            });
+
+            $("#nhanVien").change(function(){
+                $("#xemReport").click();
             });
 
             function autoLoadCounter() {
@@ -265,7 +354,56 @@
             }
             autoLoadCounter();
 
-             //Delete data
+            // Mở Modal cập nhật Buổi / Loại chấm công
+            if (canUpdateChamCong) {
+                $(document).on('click', '#editChamCong', function() {
+                    let rowData = table.row($(this).closest('tr')).data();
+                    if (!rowData) {
+                        let tr = $(this).closest('tr');
+                        if (tr.hasClass('child')) {
+                            rowData = table.row(tr.prev()).data();
+                        }
+                    }
+                    if (!rowData) return;
+
+                    $('#edit_cc_id').val(rowData.id);
+                    $('#edit_cc_nhanvien').val((rowData.manv || '') + ' - ' + (rowData.hoten || ''));
+                    $('#edit_cc_ngay').val(rowData.ngaychamcong || '');
+                    $('#edit_cc_thoigian').val(rowData.thoigianchamcong || '');
+                    $('#edit_cc_buoi').val(parseInt(rowData.buoichamcong));
+                    $('#edit_cc_loai').val(parseInt(rowData.loaichamcong));
+                    $('#editChamCongModal').modal('show');
+                });
+
+                $('#editChamCongForm').submit(function(e) {
+                    e.preventDefault();
+                    $.ajax({
+                        url: "{{url('management/nhansu/chamcongonline/update')}}",
+                        type: "post",
+                        dataType: "json",
+                        data: $(this).serialize(),
+                        success: function(response) {
+                            Toast.fire({
+                                icon: response.type || 'info',
+                                title: response.message
+                            });
+                            if (response.code == 200) {
+                                $('#editChamCongModal').modal('hide');
+                                table.ajax.reload(null, false);
+                            }
+                        },
+                        error: function(xhr) {
+                            let msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : "Không thể cập nhật lúc này!";
+                            Toast.fire({
+                                icon: 'error',
+                                title: msg
+                            });
+                        }
+                    });
+                });
+            }
+
+            //Delete data
             $(document).on('click','#delete', function(){
                 if(confirm('Bạn có chắc muốn xóa?')) {
                     $.ajax({

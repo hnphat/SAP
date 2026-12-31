@@ -605,6 +605,7 @@ Route::group(['prefix' => 'management', 'middleware' => 'login'], function(){
         Route::get('chamcongonline/quanlychamcong','NhanSuController@quanLyChamCongOnline')->name('quanly.chamcong.online')->middleware(['f_nhansu']);
         Route::get('chamcongonline/getlist','NhanSuController@getChamCongOnlineList');
         Route::post('chamcongonline/delete','NhanSuController@deleteChamCongOnline');
+        Route::post('chamcongonline/update','NhanSuController@updateChamCongOnline');
         Route::post('chamcongonline/dangkythietbi','NhanSuController@dangKyThietBiChamCong');
         Route::post('chamcongonline/loadlichsu','NhanSuController@loadLichSuChamCong');
         Route::post('chamcongonline/giaiphonganhdem','NhanSuController@giaiPhongAnhDem');

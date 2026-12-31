@@ -4671,16 +4671,26 @@ class NhanSuController extends Controller
     }
 
     public function chiTietChamCongOnline() {
-        return view("nhansu.quanlychamcongonline");
+        $users = User::with('userDetail')
+            ->where('active', true)
+            ->whereHas('roles', function($q) {
+                $q->where('name', 'chamcong');
+            })
+            ->orderBy('name', 'asc')
+            ->get();
+        return view("nhansu.quanlychamcongonline", ['users' => $users]);
     }
 
     public function getChamCongOnlineList(Request $request) {
         if ($request->from && $request->to) {
             $_from = \HelpFunction::revertDate($request->from);
             $_to = \HelpFunction::revertDate($request->to);
-            $result = null;        
             $arr = [];
-            $result = ChamCongOnline::select("*")->orderBy('id','desc')->get();
+            $query = ChamCongOnline::select("*")->orderBy('id','desc');
+            if ($request->idUser && intval($request->idUser) > 0) {
+                $query->where('id_user', intval($request->idUser));
+            }
+            $result = $query->get();
             foreach($result as $row) {
                 $row->manv =  $row->user ? $row->user->name : "";
                 $row->hoten = $row->user ? $row->user->userDetail->surname : "";
@@ -5239,6 +5249,71 @@ class NhanSuController extends Controller
                 'code' => 500,
                 'message' => 'Lỗi xoá'
             ]);
+    }
+
+    public function updateChamCongOnline(Request $request) {
+        if (!Auth::user()->hasRole("system") && !Auth::user()->hasRole("hcns")) {
+            return response()->json([
+                'type' => 'error',
+                'code' => 500,
+                'message' => 'Bạn không có quyền thực hiện thao tác này!'
+            ]);
+        }
+
+        $request->validate([
+            'id' => 'required|integer',
+            'buoichamcong' => 'required|in:1,2,3',
+            'loaichamcong' => 'required|in:1,2'
+        ]);
+
+        $chamcong = ChamCongOnline::find($request->id);
+        if (!$chamcong) {
+            return response()->json([
+                'type' => 'error',
+                'code' => 404,
+                'message' => 'Không tìm thấy dữ liệu chấm công!'
+            ]);
+        }
+
+        if ($chamcong->typeApprove != 0) {
+            return response()->json([
+                'type' => 'warning',
+                'code' => 400,
+                'message' => 'Chỉ có thể cập nhật lượt chấm công chưa kiểm duyệt!'
+            ]);
+        }
+
+        $oldBuoi = $chamcong->buoichamcong;
+        $oldLoai = $chamcong->loaichamcong;
+
+        $chamcong->buoichamcong = intval($request->buoichamcong);
+        $chamcong->loaichamcong = intval($request->loaichamcong);
+
+        if ($chamcong->save()) {
+            $buoiMap = [1 => 'Sáng', 2 => 'Chiều', 3 => 'Tối'];
+            $loaiMap = [1 => 'Vào', 2 => 'Ra'];
+            $nvInfo = $chamcong->user ? ($chamcong->user->name . ($chamcong->user->userDetail ? ' - ' . $chamcong->user->userDetail->surname : '')) : ('ID ' . $chamcong->id_user);
+
+            $nhatKy = new NhatKy();
+            $nhatKy->id_user = Auth::user()->id;
+            $nhatKy->thoiGian = Date("H:i:s");
+            $nhatKy->ghiChu = Carbon::now();
+            $nhatKy->chucNang = "Nhân sự - Chi tiết chấm công Online";
+            $nhatKy->noiDung = "Cập nhật chấm công Online cho [" . $nvInfo . "] (ID: " . $chamcong->id . "): Buổi [" . ($buoiMap[$oldBuoi] ?? $oldBuoi) . " -> " . ($buoiMap[$chamcong->buoichamcong] ?? $chamcong->buoichamcong) . "], Loại [" . ($loaiMap[$oldLoai] ?? $oldLoai) . " -> " . ($loaiMap[$chamcong->loaichamcong] ?? $chamcong->loaichamcong) . "]";
+            $nhatKy->save();
+
+            return response()->json([
+                'type' => 'success',
+                'code' => 200,
+                'message' => 'Đã cập nhật buổi và loại chấm công thành công!'
+            ]);
+        }
+
+        return response()->json([
+            'type' => 'error',
+            'code' => 500,
+            'message' => 'Lỗi cập nhật dữ liệu!'
+        ]);
     }
 
     public function dangKyThietBiChamCong(Request $request) {
