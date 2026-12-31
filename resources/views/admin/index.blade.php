@@ -194,9 +194,9 @@
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
     @endif
     @if($__giaoDien === "2")
-        <link rel="stylesheet" href="css/themes/theme-modern.css?v=3">
+        <link rel="stylesheet" href="css/themes/theme-modern.css?v=4">
     @elseif($__giaoDien === "3")
-        <link rel="stylesheet" href="css/themes/theme-spring.css?v=4">
+        <link rel="stylesheet" href="css/themes/theme-spring.css?v=5">
     @endif
 </head>
 <body class="hold-transition sidebar-mini {{ $__themeClass }}">
