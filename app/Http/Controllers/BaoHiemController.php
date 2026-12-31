@@ -924,17 +924,20 @@ class BaoHiemController extends Controller
             ], 200);
         }
 
-        // Kiểm tra tính đồng nhất của id_guest_baohiem, soQuyetToan và nvKinhDoanh
+        // Kiểm tra tính đồng nhất của id_guest_baohiem, nvKinhDoanh, tháng/năm created_at và số quyết toán
         $guestId = null;
         $nvKinhDoanh = null;
+        $yearMonth = null;
+        $settledContracts = [];
+        $unsettledContracts = [];
+
         foreach ($contracts as $contract) {
             if ($contract->soQuyetToan !== null && $contract->soQuyetToan !== '') {
-                return response()->json([
-                    'type' => 'error',
-                    'message' => 'Dữ liệu vừa chọn đã tạo Quyết toán rồi vui lòng chọn dữ liệu chưa tạo quyết toán',
-                    'code' => 400
-                ], 200);
+                $settledContracts[] = $contract;
+            } else {
+                $unsettledContracts[] = $contract;
             }
+
             if ($guestId === null) {
                 $guestId = $contract->id_guest_baohiem;
             } elseif ($guestId != $contract->id_guest_baohiem) {
@@ -955,6 +958,37 @@ class BaoHiemController extends Controller
                     'code' => 400
                 ], 200);
             }
+
+            $currentYM = Carbon::parse($contract->created_at)->format('Y-m');
+            if ($yearMonth === null) {
+                $yearMonth = $currentYM;
+            } elseif ($yearMonth !== $currentYM) {
+                return response()->json([
+                    'type' => 'error',
+                    'message' => 'Các đơn hàng được chọn phải được tạo trong cùng tháng/năm để đảm bảo đúng số Quyết toán!',
+                    'code' => 400
+                ], 200);
+            }
+        }
+
+        if (count($unsettledContracts) === 0) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Dữ liệu vừa chọn đã tạo Quyết toán rồi vui lòng chọn dữ liệu chưa tạo quyết toán',
+                'code' => 400
+            ], 200);
+        }
+
+        $uniqueSeqs = array_values(array_unique(array_map(function($c) {
+            return strval($c->soQuyetToan);
+        }, $settledContracts)));
+
+        if (count($uniqueSeqs) > 1) {
+            return response()->json([
+                'type' => 'error',
+                'message' => 'Các đơn hàng đã chọn đang thuộc về nhiều số Quyết toán khác nhau, không thể gộp bổ sung!',
+                'code' => 400
+            ], 200);
         }
 
         // Lấy thông tin khách hàng
@@ -974,20 +1008,52 @@ class BaoHiemController extends Controller
         $thang = $createdAt->format('m');
         $nam = $createdAt->format('Y');
 
-        // Tìm soQuyetToan cao nhất trong tháng và năm tương ứng
-        $maxSeq = BaoHiemHopDong::whereYear('created_at', $nam)
-            ->whereMonth('created_at', $thang)
-            ->max('soQuyetToan');
-
-        $newSeq = $maxSeq ? ($maxSeq + 1) : 1;
-        $soBG = 'QT' . str_pad($newSeq, 3, '0', STR_PAD_LEFT) . '-' . $nam . $thang;
-
-        // Lưu thông tin vào DB
         $yeuCau = $request->yeuCau;
-        foreach ($contracts as $contract) {
-            $contract->soQuyetToan = $newSeq;
-            $contract->yeuCau = $yeuCau;
-            $contract->save();
+
+        if (count($uniqueSeqs) === 1) {
+            // Tạo bổ sung vào số quyết toán đã có
+            $newSeq = (int)$uniqueSeqs[0];
+            $soBG = 'QT' . str_pad($newSeq, 3, '0', STR_PAD_LEFT) . '-' . $nam . $thang;
+
+            // Gán số quyết toán cho các đơn chưa có
+            foreach ($unsettledContracts as $contract) {
+                $contract->soQuyetToan = $newSeq;
+                $contract->yeuCau = $yeuCau;
+                $contract->save();
+            }
+
+            // Đồng bộ cập nhật yeuCau cho tất cả đơn hàng thuộc số quyết toán này trong tháng/năm
+            BaoHiemHopDong::where('soQuyetToan', $newSeq)
+                ->whereYear('created_at', $nam)
+                ->whereMonth('created_at', $thang)
+                ->update(['yeuCau' => $yeuCau]);
+
+            // Lấy toàn bộ đơn hàng thuộc số quyết toán này để xuất file Word đầy đủ
+            $contracts = BaoHiemHopDong::where('soQuyetToan', $newSeq)
+                ->whereYear('created_at', $nam)
+                ->whereMonth('created_at', $thang)
+                ->orderBy('id', 'asc')
+                ->get();
+
+            $maxIdContract = $contracts->sortByDesc('id')->first();
+            $createdAt = Carbon::parse($maxIdContract->created_at);
+            $ngay = $createdAt->format('d');
+            $thang = $createdAt->format('m');
+            $nam = $createdAt->format('Y');
+        } else {
+            // Tạo quyết toán mới hoàn toàn: Tìm soQuyetToan cao nhất trong tháng và năm tương ứng
+            $maxSeq = BaoHiemHopDong::whereYear('created_at', $nam)
+                ->whereMonth('created_at', $thang)
+                ->max('soQuyetToan');
+
+            $newSeq = $maxSeq ? ($maxSeq + 1) : 1;
+            $soBG = 'QT' . str_pad($newSeq, 3, '0', STR_PAD_LEFT) . '-' . $nam . $thang;
+
+            foreach ($contracts as $contract) {
+                $contract->soQuyetToan = $newSeq;
+                $contract->yeuCau = $yeuCau;
+                $contract->save();
+            }
         }
 
         // Đường dẫn tệp template

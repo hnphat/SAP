@@ -488,6 +488,9 @@
                         <div class="alert alert-info">
                             Đang chọn <strong id="selected_count">0</strong> đơn hàng bảo hiểm để quyết toán.
                         </div>
+                        <div id="settlement_supplement_note" class="alert alert-warning d-none py-2 px-3">
+                            Đang tạo bổ sung vào số Quyết toán: <strong id="supplement_qt_code"></strong>
+                        </div>
                         <div class="form-group">
                             <label>Yêu cầu Quyết toán <span class="text-danger">*</span></label>
                             <textarea name="yeuCau" id="yeuCau" class="form-control" rows="3" placeholder="Nhập yêu cầu Quyết toán..." required></textarea>
@@ -1327,18 +1330,23 @@
             // Xử lý sự kiện click nút "Tạo Quyết toán"
             $('#btnCreateSettlement').click(function() {
                 let selectedRows = [];
-                let hasErrorAlreadySettled = false;
+                let settledRows = [];
+                let unsettledRows = [];
                 let guestId = null;
                 let sameGuest = true;
                 let nvKinhDoanh = null;
                 let sameNvKinhDoanh = true;
+                let yearMonth = null;
+                let sameYearMonth = true;
 
                 $('.row-checkbox:checked').each(function() {
                     let rowData = table.row($(this).closest('tr')).data();
                     if (rowData) {
                         selectedRows.push(rowData);
                         if (rowData.soQuyetToan !== null && rowData.soQuyetToan !== '') {
-                            hasErrorAlreadySettled = true;
+                            settledRows.push(rowData);
+                        } else {
+                            unsettledRows.push(rowData);
                         }
                         if (guestId === null) {
                             guestId = rowData.id_guest_baohiem;
@@ -1352,6 +1360,16 @@
                         } else if (nvKinhDoanh !== currentStaff) {
                             sameNvKinhDoanh = false;
                         }
+
+                        if (rowData.created_at) {
+                            let d = new Date(rowData.created_at);
+                            let ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0');
+                            if (yearMonth === null) {
+                                yearMonth = ym;
+                            } else if (yearMonth !== ym) {
+                                sameYearMonth = false;
+                            }
+                        }
                     }
                 });
 
@@ -1363,7 +1381,7 @@
                     return;
                 }
 
-                if (hasErrorAlreadySettled) {
+                if (unsettledRows.length === 0) {
                     Toast.fire({
                         icon: 'error',
                         title: 'Dữ liệu vừa chọn đã tạo Quyết toán rồi vui lòng chọn dữ liệu chưa tạo quyết toán'
@@ -1387,11 +1405,41 @@
                     return;
                 }
 
+                if (!sameYearMonth) {
+                    Toast.fire({
+                        icon: 'error',
+                        title: 'Các đơn hàng được chọn phải được tạo trong cùng tháng/năm để đảm bảo đúng số Quyết toán!'
+                    });
+                    return;
+                }
+
+                let uniqueSeqs = [...new Set(settledRows.map(r => String(r.soQuyetToan)))];
+                if (uniqueSeqs.length > 1) {
+                    Toast.fire({
+                        icon: 'error',
+                        title: 'Các đơn hàng đã chọn đang thuộc về nhiều số Quyết toán khác nhau, không thể gộp bổ sung!'
+                    });
+                    return;
+                }
+
                 // Reset form và hiển thị modal
                 $('#settlementForm')[0].reset();
                 $('#selected_count').text(selectedRows.length);
                 let selectedIds = selectedRows.map(row => row.id);
                 $('#selected_contract_ids').val(selectedIds.join(','));
+
+                if (uniqueSeqs.length === 1) {
+                    let refRow = settledRows[0];
+                    let d = new Date(refRow.created_at);
+                    let qtCode = `QT${String(uniqueSeqs[0]).padStart(3, '0')}-${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}`;
+                    $('#supplement_qt_code').text(qtCode);
+                    $('#settlement_supplement_note').removeClass('d-none');
+                    $('#yeuCau').val(refRow.yeuCau || '');
+                } else {
+                    $('#settlement_supplement_note').addClass('d-none');
+                    $('#supplement_qt_code').text('');
+                }
+
                 $('#settlementModal').modal('show');
             });
 
