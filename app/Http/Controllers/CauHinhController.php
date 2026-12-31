@@ -45,6 +45,7 @@ class CauHinhController extends Controller
         $data["chamCongMacDinh"] = $request->chamCongMacDinh !== null ? $request->chamCongMacDinh : "1";
         $data["ngayApDungPhanCa"] = $request->ngayApDungPhanCa !== null ? $request->ngayApDungPhanCa : "2026-10-28";
         $data["ngayApDungThuHoi"] = $request->ngayApDungThuHoi !== null ? $request->ngayApDungThuHoi : "2026-11-19";
+        $data["giaoDien"] = in_array(strval($request->giaoDien), ["1", "2", "3"]) ? strval($request->giaoDien) : "1";
 
         $newJsonString = json_encode($data, JSON_PRETTY_PRINT);
         file_put_contents('upload/cauhinh/app.json', $newJsonString);

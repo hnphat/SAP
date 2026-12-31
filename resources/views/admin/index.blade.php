@@ -1,3 +1,18 @@
+@php
+    $__giaoDien = "1";
+    try {
+        $__cfgPath = public_path('upload/cauhinh/app.json');
+        if (file_exists($__cfgPath)) {
+            $__cfg = json_decode(file_get_contents($__cfgPath), true);
+            if (isset($__cfg['giaoDien']) && in_array(strval($__cfg['giaoDien']), ['1', '2', '3'])) {
+                $__giaoDien = strval($__cfg['giaoDien']);
+            }
+        }
+    } catch (\Throwable $e) {
+        $__giaoDien = "1";
+    }
+    $__themeClass = $__giaoDien === "2" ? "theme-modern" : ($__giaoDien === "3" ? "theme-spring" : "");
+@endphp
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -173,8 +188,37 @@
         }
     </style>
     @yield('script_head')
+    @if($__giaoDien === "2" || $__giaoDien === "3")
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+    @endif
+    @if($__giaoDien === "2")
+        <link rel="stylesheet" href="css/themes/theme-modern.css?v=3">
+    @elseif($__giaoDien === "3")
+        <link rel="stylesheet" href="css/themes/theme-spring.css?v=4">
+    @endif
 </head>
-<body class="hold-transition sidebar-mini">
+<body class="hold-transition sidebar-mini {{ $__themeClass }}">
+@if($__giaoDien === "3")
+    <div class="spring-petals" aria-hidden="true">
+        @for($__p = 0; $__p < 8; $__p++)
+            <div class="spring-petal">
+                @if($__p % 2 === 0)
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2.5C13.6 2.5 14.5 4.8 13.8 7.5C16.2 6.2 18.8 6.8 19.3 8.4C19.8 10 17.8 11.8 15.1 12.1C17.2 13.8 17.5 16.5 16.1 17.5C14.7 18.5 12.7 17.1 12 14.6C11.3 17.1 9.3 18.5 7.9 17.5C6.5 16.5 6.8 13.8 8.9 12.1C6.2 11.8 4.2 10 4.7 8.4C5.2 6.8 7.8 6.2 10.2 7.5C9.5 4.8 10.4 2.5 12 2.5Z" fill="#f5d061" fill-opacity="0.85"/>
+                    <circle cx="12" cy="11.5" r="1.6" fill="#d97706" fill-opacity="0.85"/>
+                </svg>
+                @else
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2.5C13.6 2.5 14.5 4.8 13.8 7.5C16.2 6.2 18.8 6.8 19.3 8.4C19.8 10 17.8 11.8 15.1 12.1C17.2 13.8 17.5 16.5 16.1 17.5C14.7 18.5 12.7 17.1 12 14.6C11.3 17.1 9.3 18.5 7.9 17.5C6.5 16.5 6.8 13.8 8.9 12.1C6.2 11.8 4.2 10 4.7 8.4C5.2 6.8 7.8 6.2 10.2 7.5C9.5 4.8 10.4 2.5 12 2.5Z" fill="#fda4af" fill-opacity="0.85"/>
+                    <circle cx="12" cy="11.5" r="1.6" fill="#e11d48" fill-opacity="0.7"/>
+                </svg>
+                @endif
+            </div>
+        @endfor
+    </div>
+@endif
 <div class="wrapper">
 
     <!-- Navbar -->
@@ -196,6 +240,10 @@
     @include('admin.footer')
 </div>
 @yield('script')
+@if($__giaoDien === "2" || $__giaoDien === "3")
+    <script src="https://unpkg.com/lucide@latest/dist/umd/lucide.min.js"></script>
+    <script src="js/themes/theme-sidebar.js?v=1"></script>
+@endif
 <!-- <script src="https://ajax.googleapis.com/ajax/libs/jquery/1.11.3/jquery.min.js"></script> -->
 <!-- <script src="script/tet.js"></script> -->
 <script type="text/javascript">

@@ -187,6 +187,17 @@
                                             Các khách hàng tạo <strong>trước ngày này</strong> sẽ không bao giờ bị thu hồi tự động. Chỉ áp dụng quy tắc thu hồi (CS 1h, 24h, 72h) cho khách hàng tạo từ ngày này trở đi.
                                         </small>
                                     </div>
+                                    <div class="form-group">
+                                        <label class="font-weight-bold text-primary">Giao diện hệ thống</label>
+                                        <select name="giaoDien" class="form-control">
+                                            <option value="1">Giao diện 1 - Gốc (Mặc định)</option>
+                                            <option value="2">Giao diện 2 - Hiện đại & Chuyên nghiệp</option>
+                                            <option value="3">Giao diện 3 - Mùa Xuân</option>
+                                        </select>
+                                        <small class="form-text text-muted">
+                                            Chọn giao diện và bấm <strong>Lưu cấu hình</strong> để áp dụng cho toàn trang quản lý.
+                                        </small>
+                                    </div>
                                 </div>
                             </div>
                             <button id="saveConfig" class="btn btn-info">LƯU CẤU HÌNH</button>
@@ -221,6 +232,7 @@
         });       
 
         $(document).ready(function(){
+            var currentGiaoDien = "1";
             function onLoadData(){
                 $.ajax({
                     url: "{{url('management/cauhinh/ajax/get/')}}",
@@ -254,6 +266,8 @@
                         $("select[name=chamCongMacDinh]").val(response.data.chamCongMacDinh !== undefined ? response.data.chamCongMacDinh : "1");
                         $("input[name=ngayApDungPhanCa]").val(response.data.ngayApDungPhanCa !== undefined ? response.data.ngayApDungPhanCa : "2026-10-28");
                         $("input[name=ngayApDungThuHoi]").val(response.data.ngayApDungThuHoi !== undefined ? response.data.ngayApDungThuHoi : "2026-11-19");
+                        currentGiaoDien = response.data.giaoDien !== undefined ? String(response.data.giaoDien) : "1";
+                        $("select[name=giaoDien]").val(currentGiaoDien);
 
                     },
                     error: function() {
@@ -278,7 +292,14 @@
                             icon: response.type,
                             title: response.message
                         })   
-                        onLoadData();
+                        var newGiaoDien = response.data && response.data.giaoDien ? String(response.data.giaoDien) : "1";
+                        if (newGiaoDien !== currentGiaoDien) {
+                            setTimeout(function() {
+                                location.reload();
+                            }, 800);
+                        } else {
+                            onLoadData();
+                        }
                     },
                     error: function() {
                         Toast.fire({

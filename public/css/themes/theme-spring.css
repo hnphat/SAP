@@ -1,0 +1,638 @@
+/* ==========================================================================
+   GIAO DIỆN 3: SPRING LUXURY 2027 – XUÂN THANH LỊCH, KHỞI ĐẦU THỊNH VƯỢNG
+   Enterprise SaaS + Modern Minimalism + Contemporary Oriental Art
+   Chỉ áp dụng khi body có class .theme-spring
+   ========================================================================== */
+
+body.theme-spring {
+    /* Design Tokens: Brand & Spring Luxury Palette */
+    --sp-width: 260px;
+    --sp-collapsed-width: 76px;
+    --sp-sb-top: #380814;
+    --sp-sb-mid: #4e0c1c;
+    --sp-sb-bottom: #24050c;
+    --sp-champagne: #e6c785;
+    --sp-champagne-light: #f6e7c1;
+    --sp-gold: #d4af37;
+    --sp-ruby: #9f1239;
+    --sp-jade: #0d9488;
+
+    --sp-sb-text: #fdf8f2;
+    --sp-sb-text-muted: rgba(253, 248, 242, 0.72);
+    --sp-sb-border: rgba(230, 199, 133, 0.16);
+    --sp-sb-hover: rgba(230, 199, 133, 0.11);
+    --sp-sb-active: linear-gradient(90deg, rgba(230, 199, 133, 0.24) 0%, rgba(212, 175, 55, 0.08) 100%);
+    --sp-sb-sub-active: rgba(230, 199, 133, 0.16);
+    --sp-tree-line: rgba(230, 199, 133, 0.20);
+
+    /* Design Tokens: Content Light Mode (Ivory & Champagne) */
+    --sp-bg: #fbf9f5;
+    --sp-surface: #ffffff;
+    --sp-surface-soft: #faf6ee;
+    --sp-border: #ebe3d5;
+    --sp-text-main: #1f1a1c;
+    --sp-text-sub: #5c5255;
+    --sp-shadow: 0 4px 20px rgba(56, 8, 20, 0.045);
+
+    /* Typography & Geometry */
+    --sp-font: 'Inter', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --sp-radius-menu: 10px;
+    --sp-radius-sub: 8px;
+    --sp-radius-card: 14px;
+    --sp-transition: 210ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    background-color: var(--sp-bg);
+    color: var(--sp-text-main);
+    font-family: var(--sp-font);
+}
+
+/* Dark Mode cho Spring Luxury (kích hoạt qua nút trên Navbar, lưu localStorage) */
+body.theme-spring.spring-dark {
+    --sp-bg: #131014;
+    --sp-surface: #1c171e;
+    --sp-surface-soft: #251e27;
+    --sp-border: rgba(230, 199, 133, 0.14);
+    --sp-text-main: #f6f1eb;
+    --sp-text-sub: #bfb3b7;
+    --sp-shadow: 0 6px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* --------------------------------------------------------------------------
+   1. BỐ CỤC SIDEBAR & NỀN ĐỎ BURGUNDY / RUBY TRẦM + HÀO QUANG CHAMPAGNE
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    body.theme-spring:not(.sidebar-collapse) .main-sidebar,
+    body.theme-spring:not(.sidebar-collapse) .main-sidebar::before {
+        width: var(--sp-width);
+    }
+
+    body.theme-spring:not(.sidebar-collapse) .content-wrapper,
+    body.theme-spring:not(.sidebar-collapse) .main-footer,
+    body.theme-spring:not(.sidebar-collapse) .main-header {
+        margin-left: var(--sp-width);
+    }
+
+    body.theme-spring.sidebar-collapse .main-sidebar,
+    body.theme-spring.sidebar-collapse .main-sidebar::before {
+        width: var(--sp-collapsed-width);
+    }
+
+    body.theme-spring.sidebar-collapse .content-wrapper,
+    body.theme-spring.sidebar-collapse .main-footer,
+    body.theme-spring.sidebar-collapse .main-header {
+        margin-left: var(--sp-collapsed-width);
+    }
+}
+
+body.theme-spring .main-sidebar,
+body.theme-spring .content-wrapper,
+body.theme-spring .main-footer,
+body.theme-spring .main-header {
+    transition: margin-left var(--sp-transition), width var(--sp-transition), transform var(--sp-transition);
+}
+
+body.theme-spring .main-sidebar {
+    background-color: var(--sp-sb-top) !important;
+    background-image:
+        radial-gradient(circle at 18% 10%, rgba(230, 199, 133, 0.15) 0%, transparent 42%),
+        radial-gradient(circle at 85% 52%, rgba(190, 18, 60, 0.22) 0%, transparent 44%),
+        radial-gradient(circle at 25% 92%, rgba(212, 175, 55, 0.14) 0%, transparent 46%),
+        linear-gradient(180deg, var(--sp-sb-top) 0%, var(--sp-sb-mid) 52%, var(--sp-sb-bottom) 100%) !important;
+    border-right: 1px solid var(--sp-sb-border);
+    box-shadow: 4px 0 28px rgba(36, 5, 12, 0.28) !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Nghệ thuật Á Đông đương đại ở cuối Sidebar (độ hiện diện 8-12%, không che chữ) */
+.spring-sb-art {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 210px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.9;
+}
+
+/* Brand Logo trên cùng */
+body.theme-spring .main-sidebar .brand-link {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--sp-sb-border) !important;
+    background: rgba(36, 5, 12, 0.55);
+    flex-shrink: 0;
+    transition: background var(--sp-transition);
+}
+
+body.theme-spring .main-sidebar .brand-link:hover {
+    background: rgba(230, 199, 133, 0.1);
+}
+
+body.theme-spring .main-sidebar .brand-image {
+    float: none;
+    margin: 0;
+    width: 34px;
+    height: 34px;
+    max-height: 34px;
+    border: 1.5px solid rgba(230, 199, 133, 0.6);
+    box-shadow: 0 2px 12px rgba(212, 175, 55, 0.25);
+}
+
+body.theme-spring .main-sidebar .brand-text {
+    font-size: 1.02rem;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+    color: var(--sp-champagne-light) !important;
+    white-space: nowrap;
+}
+
+/* Sidebar body: User panel ở trên như gốc, Menu cuộn độc lập */
+body.theme-spring .main-sidebar .sidebar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: calc(100vh - 60px);
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+body.theme-spring .main-sidebar .user-panel {
+    flex-shrink: 0;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid var(--sp-sb-border) !important;
+    background: rgba(36, 5, 12, 0.35);
+    align-items: center;
+    gap: 10px;
+}
+
+body.theme-spring .main-sidebar .user-panel .image {
+    padding-left: 0;
+    flex-shrink: 0;
+}
+
+body.theme-spring .main-sidebar .user-panel .image img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border: 1.5px solid rgba(230, 199, 133, 0.5);
+}
+
+body.theme-spring .main-sidebar .user-panel .info {
+    padding: 0 4px;
+    line-height: 1.3;
+    overflow: hidden;
+}
+
+body.theme-spring .main-sidebar .user-panel .info a.d-block {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--sp-sb-text) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-spring .main-sidebar .user-panel .info a.text-danger {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--sp-champagne) !important;
+    display: inline-block;
+    margin-top: 2px;
+}
+
+body.theme-spring .main-sidebar .sidebar > nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 10px 20px 10px;
+    margin-top: 0 !important;
+}
+
+body.theme-spring .main-sidebar .sidebar > nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+body.theme-spring .main-sidebar .sidebar > nav::-webkit-scrollbar-thumb {
+    background: rgba(230, 199, 133, 0.25);
+    border-radius: 999px;
+}
+
+/* --------------------------------------------------------------------------
+   2. MENU CHA (Lucide 20px, Bo góc 10px, Vàng Champagne Indicator)
+   -------------------------------------------------------------------------- */
+body.theme-spring .nav-sidebar > .nav-item {
+    margin-bottom: 4px;
+}
+
+body.theme-spring .nav-sidebar > .nav-item > .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: 46px;
+    padding: 0 12px;
+    margin: 0;
+    width: 100%;
+    border-radius: var(--sp-radius-menu) !important;
+    color: var(--sp-sb-text) !important;
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: background var(--sp-transition), color var(--sp-transition), transform 140ms ease;
+}
+
+body.theme-spring .nav-sidebar > .nav-item > .nav-link p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-spring .nav-sidebar > .nav-item > .nav-link p strong {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-spring .nav-sidebar .nav-link .lucide-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--sp-champagne);
+    opacity: 0.88;
+    transition: color var(--sp-transition), opacity var(--sp-transition), transform var(--sp-transition);
+}
+
+body.theme-spring .nav-sidebar .nav-link .lucide-icon-wrap svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.75;
+}
+
+body.theme-spring .nav-sidebar .nav-link .lucide-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: rgba(230, 199, 133, 0.65);
+    transition: transform var(--sp-transition), color var(--sp-transition);
+    flex-shrink: 0;
+    position: static !important;
+}
+
+body.theme-spring .nav-sidebar .nav-link .lucide-chevron svg {
+    width: 16px;
+    height: 16px;
+}
+
+body.theme-spring .nav-sidebar > .nav-item.menu-open > .nav-link .lucide-chevron {
+    transform: rotate(90deg);
+    color: var(--sp-champagne-light);
+}
+
+/* Hover */
+body.theme-spring .nav-sidebar > .nav-item > .nav-link:hover {
+    background: var(--sp-sb-hover) !important;
+    color: var(--sp-champagne-light) !important;
+}
+
+body.theme-spring .nav-sidebar > .nav-item > .nav-link:hover .lucide-icon-wrap {
+    color: var(--sp-champagne-light);
+    opacity: 1;
+}
+
+/* Focus */
+body.theme-spring .nav-sidebar .nav-link:focus-visible {
+    outline: 2px solid var(--sp-champagne);
+    outline-offset: 2px;
+}
+
+/* Active & Expanded */
+body.theme-spring .nav-sidebar > .nav-item.menu-open > .nav-link,
+body.theme-spring .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--sp-sb-active) !important;
+    color: #ffffff !important;
+    box-shadow: inset 0 1px 0 rgba(230, 199, 133, 0.2);
+}
+
+body.theme-spring .nav-sidebar > .nav-item.menu-open > .nav-link::before,
+body.theme-spring .nav-sidebar > .nav-item > .nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: linear-gradient(180deg, #f6e7c1 0%, #d4af37 100%);
+    box-shadow: 0 0 10px rgba(230, 199, 133, 0.75);
+}
+
+body.theme-spring .nav-sidebar > .nav-item.menu-open > .nav-link .lucide-icon-wrap,
+body.theme-spring .nav-sidebar > .nav-item > .nav-link.active .lucide-icon-wrap {
+    color: var(--sp-champagne-light);
+    opacity: 1;
+}
+
+/* --------------------------------------------------------------------------
+   3. SUBMENU (Đường kết nối phân cấp mảnh, 180-250ms)
+   -------------------------------------------------------------------------- */
+body.theme-spring .nav-treeview {
+    position: relative;
+    margin: 4px 0 6px 21px;
+    padding-left: 14px !important;
+    border-left: 1px solid var(--sp-tree-line);
+}
+
+body.theme-spring .nav-item.menu-open > .nav-treeview {
+    animation: springLuxuryReveal 210ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.theme-spring .nav-treeview > .nav-item {
+    position: relative;
+    margin-bottom: 2px;
+}
+
+body.theme-spring .nav-treeview > .nav-item::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 19px;
+    width: 10px;
+    height: 1px;
+    background: var(--sp-tree-line);
+}
+
+body.theme-spring .nav-treeview > .nav-item > .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: 38px;
+    padding: 0 10px;
+    margin: 0;
+    width: 100%;
+    border-radius: var(--sp-radius-sub) !important;
+    color: var(--sp-sb-text-muted) !important;
+    font-size: 0.84rem;
+    font-weight: 400;
+    transition: background var(--sp-transition), color var(--sp-transition);
+}
+
+body.theme-spring .nav-treeview > .nav-item > .nav-link > i.nav-icon {
+    display: none;
+}
+
+body.theme-spring .nav-treeview > .nav-item > .nav-link > p {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-spring .nav-treeview > .nav-item > .nav-link:hover {
+    background: var(--sp-sb-hover) !important;
+    color: var(--sp-champagne-light) !important;
+}
+
+body.theme-spring .nav-treeview > .nav-item > .nav-link.active {
+    background: var(--sp-sb-sub-active) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+body.theme-spring .nav-treeview .nav-treeview {
+    margin-left: 12px;
+    padding-left: 12px !important;
+}
+
+@keyframes springLuxuryReveal {
+    0% { opacity: 0; transform: translateY(-4px); }
+    100% { opacity: 1; transform: translateY(0); }
+}
+
+/* --------------------------------------------------------------------------
+   4. THU GỌN SIDEBAR & MỞ RỘNG KHI HOVER
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    body.theme-spring.sidebar-collapse .main-sidebar:not(:hover) .brand-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    body.theme-spring.sidebar-collapse .main-sidebar:not(:hover) .brand-text,
+    body.theme-spring.sidebar-collapse .main-sidebar:not(:hover) .user-panel .info,
+    body.theme-spring.sidebar-collapse .nav-sidebar > .nav-item > .nav-link p,
+    body.theme-spring.sidebar-collapse .nav-sidebar > .nav-item > .nav-link .lucide-chevron,
+    body.theme-spring.sidebar-collapse .nav-treeview {
+        display: none !important;
+    }
+
+    body.theme-spring.sidebar-collapse .main-sidebar:not(:hover) .user-panel {
+        justify-content: center;
+        padding: 12px 0 !important;
+    }
+
+    body.theme-spring.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    body.theme-spring.sidebar-collapse .main-sidebar:hover,
+    body.theme-spring.sidebar-collapse .main-sidebar.sidebar-focused {
+        width: var(--sp-width) !important;
+        box-shadow: 8px 0 32px rgba(36, 5, 12, 0.45) !important;
+    }
+}
+
+@media (max-width: 991.98px) {
+    body.theme-spring .main-sidebar {
+        width: var(--sp-width) !important;
+    }
+}
+
+/* --------------------------------------------------------------------------
+   5. KHU VỰC NỘI DUNG CHÍNH (Navbar, Card, Form, Table, Modal, Footer)
+   -------------------------------------------------------------------------- */
+body.theme-spring .main-header.navbar {
+    background-color: var(--sp-surface) !important;
+    border-bottom: 1px solid var(--sp-border) !important;
+    box-shadow: 0 1px 4px rgba(56, 8, 20, 0.04);
+    height: 60px;
+}
+
+body.theme-spring .main-header .nav-link {
+    color: var(--sp-text-main) !important;
+    border-radius: 8px;
+    transition: background var(--sp-transition), color var(--sp-transition);
+}
+
+body.theme-spring .main-header .nav-link:hover {
+    background-color: var(--sp-surface-soft) !important;
+    color: var(--sp-ruby) !important;
+}
+
+body.theme-spring.spring-dark .main-header .nav-link:hover {
+    color: var(--sp-champagne) !important;
+}
+
+body.theme-spring .content-wrapper {
+    background-color: var(--sp-bg);
+    color: var(--sp-text-main);
+}
+
+body.theme-spring .card {
+    background-color: var(--sp-surface);
+    border: 1px solid var(--sp-border);
+    border-radius: var(--sp-radius-card);
+    box-shadow: var(--sp-shadow);
+    color: var(--sp-text-main);
+}
+
+body.theme-spring .card-header {
+    border-bottom: 1px solid var(--sp-border);
+    border-top-left-radius: var(--sp-radius-card);
+    border-top-right-radius: var(--sp-radius-card);
+}
+
+body.theme-spring .modal-content {
+    background-color: var(--sp-surface);
+    border: 1px solid var(--sp-border);
+    border-radius: var(--sp-radius-card);
+    color: var(--sp-text-main);
+}
+
+body.theme-spring .form-control {
+    border-radius: 8px;
+    border-color: var(--sp-border);
+    transition: border-color var(--sp-transition), box-shadow var(--sp-transition);
+}
+
+body.theme-spring.spring-dark .form-control {
+    background-color: var(--sp-surface-soft);
+    color: var(--sp-text-main);
+}
+
+body.theme-spring .form-control:focus {
+    border-color: var(--sp-gold);
+    box-shadow: 0 0 0 3px rgba(212, 175, 55, 0.16);
+}
+
+body.theme-spring .btn {
+    border-radius: 8px;
+    transition: transform 140ms ease, box-shadow var(--sp-transition);
+}
+
+body.theme-spring .btn:active {
+    transform: scale(0.98);
+}
+
+body.theme-spring .table {
+    color: var(--sp-text-main);
+}
+
+body.theme-spring .main-footer {
+    background-color: var(--sp-surface);
+    border-top: 1px solid var(--sp-border);
+    color: var(--sp-text-sub);
+    font-size: 0.85rem;
+}
+
+/* --------------------------------------------------------------------------
+   6. HIỆU ỨNG CÁNH HOA XUÂN RƠI NHẸ (Có thể bật/tắt & tôn trọng reduced-motion)
+   -------------------------------------------------------------------------- */
+.spring-petals {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 9998;
+    overflow: hidden;
+    transition: opacity 0.3s ease;
+}
+
+body.theme-spring.spring-fx-off .spring-petals {
+    display: none !important;
+}
+
+.spring-petal {
+    position: absolute;
+    top: -6%;
+    width: 22px;
+    height: 22px;
+    pointer-events: none;
+    opacity: 0;
+    filter: drop-shadow(0 2px 5px rgba(180, 83, 9, 0.25));
+    animation: springLuxuryPetal 15s ease-in-out infinite;
+}
+
+.spring-petal svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+}
+
+.spring-petal:nth-child(even) {
+    width: 20px;
+    height: 20px;
+    filter: drop-shadow(0 2px 5px rgba(225, 29, 72, 0.22));
+}
+
+.spring-petal:nth-child(1) { left: 6%; animation-delay: -1s; animation-duration: 14s; }
+.spring-petal:nth-child(2) { left: 18%; animation-delay: -5s; animation-duration: 16s; }
+.spring-petal:nth-child(3) { left: 32%; animation-delay: -9s; animation-duration: 13.5s; }
+.spring-petal:nth-child(4) { left: 47%; animation-delay: -3s; animation-duration: 17s; }
+.spring-petal:nth-child(5) { left: 62%; animation-delay: -7s; animation-duration: 15s; }
+.spring-petal:nth-child(6) { left: 75%; animation-delay: -11s; animation-duration: 16.5s; }
+.spring-petal:nth-child(7) { left: 86%; animation-delay: -2s; animation-duration: 14.5s; }
+.spring-petal:nth-child(8) { left: 94%; animation-delay: -8s; animation-duration: 18s; }
+
+@keyframes springLuxuryPetal {
+    0% {
+        transform: translateY(0) translateX(0) rotate(0deg);
+        opacity: 0;
+    }
+    10% {
+        opacity: 0.78;
+    }
+    50% {
+        transform: translateY(54vh) translateX(28px) rotate(160deg);
+        opacity: 0.72;
+    }
+    90% {
+        opacity: 0.65;
+    }
+    100% {
+        transform: translateY(112vh) translateX(-18px) rotate(320deg);
+        opacity: 0;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    body.theme-spring *,
+    body.theme-spring *::before,
+    body.theme-spring *::after {
+        transition-duration: 0.01ms !important;
+    }
+}

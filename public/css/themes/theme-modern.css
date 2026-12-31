@@ -1,0 +1,540 @@
+/* ==========================================================================
+   GIAO DIỆN 2: DARK NAVY PREMIUM (SaaS Executive Design)
+   Design Tokens & Styles - Chỉ áp dụng khi body có class .theme-modern
+   ========================================================================== */
+
+body.theme-modern {
+    /* Design Tokens: Colors */
+    --sb-width: 260px;
+    --sb-collapsed-width: 76px;
+    --sb-bg-top: #0a1120;
+    --sb-bg-mid: #0f1b33;
+    --sb-bg-bottom: #070d19;
+    --sb-border: rgba(148, 163, 184, 0.12);
+    --sb-text: #e2e8f0;
+    --sb-text-muted: #94a3b8;
+    --sb-text-active: #ffffff;
+    --sb-icon: #94a3b8;
+    --sb-icon-hover: #7dd3fc;
+    --sb-icon-active: #38bdf8;
+    --sb-hover-bg: rgba(56, 189, 248, 0.10);
+    --sb-active-bg: linear-gradient(90deg, rgba(37, 99, 235, 0.28) 0%, rgba(14, 165, 233, 0.14) 100%);
+    --sb-sub-active-bg: rgba(56, 189, 248, 0.16);
+    --sb-indicator: #38bdf8;
+    --sb-tree-line: rgba(148, 163, 184, 0.20);
+
+    /* Design Tokens: Typography & Spacing */
+    --sb-font: 'Inter', 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --sb-radius: 9px;
+    --sb-parent-height: 46px;
+    --sb-sub-height: 38px;
+    --sb-transition: 220ms cubic-bezier(0.4, 0, 0.2, 1);
+
+    /* Page Surface */
+    --page-bg: #f4f7fb;
+    --card-bg: #ffffff;
+    --card-border: #e2e8f0;
+
+    background-color: var(--page-bg);
+    font-family: var(--sb-font);
+}
+
+/* --------------------------------------------------------------------------
+   1. BỐ CỤC SIDEBAR (260px mở / 76px thu gọn / Drawer trên Mobile)
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    body.theme-modern:not(.sidebar-collapse) .main-sidebar,
+    body.theme-modern:not(.sidebar-collapse) .main-sidebar::before {
+        width: var(--sb-width);
+    }
+
+    body.theme-modern:not(.sidebar-collapse) .content-wrapper,
+    body.theme-modern:not(.sidebar-collapse) .main-footer,
+    body.theme-modern:not(.sidebar-collapse) .main-header {
+        margin-left: var(--sb-width);
+    }
+
+    body.theme-modern.sidebar-collapse .main-sidebar,
+    body.theme-modern.sidebar-collapse .main-sidebar::before {
+        width: var(--sb-collapsed-width);
+    }
+
+    body.theme-modern.sidebar-collapse .content-wrapper,
+    body.theme-modern.sidebar-collapse .main-footer,
+    body.theme-modern.sidebar-collapse .main-header {
+        margin-left: var(--sb-collapsed-width);
+    }
+}
+
+body.theme-modern .main-sidebar,
+body.theme-modern .content-wrapper,
+body.theme-modern .main-footer,
+body.theme-modern .main-header {
+    transition: margin-left var(--sb-transition), width var(--sb-transition), transform var(--sb-transition);
+}
+
+/* Nền Dark Navy Premium + Radial Light Regions */
+body.theme-modern .main-sidebar {
+    background-color: var(--sb-bg-top) !important;
+    background-image:
+        radial-gradient(circle at 15% 12%, rgba(59, 130, 246, 0.18) 0%, transparent 42%),
+        radial-gradient(circle at 88% 48%, rgba(6, 182, 212, 0.10) 0%, transparent 38%),
+        radial-gradient(circle at 30% 92%, rgba(37, 99, 235, 0.14) 0%, transparent 45%),
+        linear-gradient(180deg, var(--sb-bg-top) 0%, var(--sb-bg-mid) 55%, var(--sb-bg-bottom) 100%) !important;
+    border-right: 1px solid var(--sb-border);
+    box-shadow: 4px 0 28px rgba(2, 6, 23, 0.25) !important;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Họa tiết hình học trừu tượng ở cuối Sidebar */
+.modern-sb-geo {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 190px;
+    pointer-events: none;
+    z-index: 0;
+    opacity: 0.55;
+}
+
+/* Khu vực Logo trên cùng */
+body.theme-modern .main-sidebar .brand-link {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: 60px;
+    padding: 0 16px;
+    border-bottom: 1px solid var(--sb-border) !important;
+    background: rgba(10, 17, 32, 0.65);
+    flex-shrink: 0;
+    transition: background var(--sb-transition);
+}
+
+body.theme-modern .main-sidebar .brand-link:hover {
+    background: rgba(30, 41, 59, 0.55);
+}
+
+body.theme-modern .main-sidebar .brand-image {
+    float: none;
+    margin: 0;
+    width: 34px;
+    height: 34px;
+    max-height: 34px;
+    border: 1.5px solid rgba(56, 189, 248, 0.45);
+    box-shadow: 0 2px 10px rgba(56, 189, 248, 0.2);
+}
+
+body.theme-modern .main-sidebar .brand-text {
+    font-size: 1.02rem;
+    font-weight: 700 !important;
+    letter-spacing: -0.01em;
+    color: #f8fafc !important;
+    white-space: nowrap;
+}
+
+/* Sidebar body: Flex column để Menu cuộn độc lập & User Panel cố định ở dưới */
+body.theme-modern .main-sidebar .sidebar {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    flex: 1 1 auto;
+    height: calc(100vh - 60px);
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+/* Danh sách Menu cuộn độc lập (nằm dưới User Panel giống Giao diện 1) */
+body.theme-modern .main-sidebar .sidebar > nav {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 10px 10px 16px 10px;
+    margin-top: 0 !important;
+}
+
+body.theme-modern .main-sidebar .sidebar > nav::-webkit-scrollbar {
+    width: 4px;
+}
+
+body.theme-modern .main-sidebar .sidebar > nav::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+body.theme-modern .main-sidebar .sidebar > nav::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.25);
+    border-radius: 999px;
+}
+
+body.theme-modern .main-sidebar .sidebar > nav::-webkit-scrollbar-thumb:hover {
+    background: rgba(148, 163, 184, 0.45);
+}
+
+/* Khu vực Tài khoản giữ nguyên vị trí trên cùng (dưới Logo) như Giao diện 1 */
+body.theme-modern .main-sidebar .user-panel {
+    flex-shrink: 0;
+    margin: 0 !important;
+    padding: 12px 14px !important;
+    border-bottom: 1px solid var(--sb-border) !important;
+    background: rgba(7, 13, 25, 0.35);
+    align-items: center;
+    gap: 10px;
+}
+
+body.theme-modern .main-sidebar .user-panel .image {
+    padding-left: 0;
+    flex-shrink: 0;
+}
+
+body.theme-modern .main-sidebar .user-panel .image img {
+    width: 36px;
+    height: 36px;
+    object-fit: cover;
+    border: 1.5px solid rgba(56, 189, 248, 0.4);
+}
+
+body.theme-modern .main-sidebar .user-panel .info {
+    padding: 0 4px;
+    line-height: 1.3;
+    overflow: hidden;
+}
+
+body.theme-modern .main-sidebar .user-panel .info a.d-block {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: var(--sb-text) !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-modern .main-sidebar .user-panel .info a.text-danger {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #fca5a5 !important;
+    display: inline-block;
+    margin-top: 2px;
+}
+
+body.theme-modern .main-sidebar .user-panel .info a.text-danger:hover {
+    color: #f87171 !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. MENU CHA (Parent Menu: 44-48px, bo góc 8-10px, Lucide 20px, Indicator)
+   -------------------------------------------------------------------------- */
+body.theme-modern .nav-sidebar > .nav-item {
+    margin-bottom: 4px;
+}
+
+body.theme-modern .nav-sidebar > .nav-item > .nav-link {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-height: var(--sb-parent-height);
+    padding: 0 12px;
+    margin: 0;
+    width: 100%;
+    border-radius: var(--sb-radius) !important;
+    color: var(--sb-text) !important;
+    font-size: 0.86rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    transition: background var(--sb-transition), color var(--sb-transition), transform 140ms ease;
+}
+
+body.theme-modern .nav-sidebar > .nav-item > .nav-link p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    margin: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-modern .nav-sidebar > .nav-item > .nav-link p strong {
+    font-weight: 600;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Icon Lucide 20px */
+body.theme-modern .nav-sidebar .nav-link .lucide-icon-wrap {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+    color: var(--sb-icon);
+    transition: color var(--sb-transition), transform var(--sb-transition);
+}
+
+body.theme-modern .nav-sidebar .nav-link .lucide-icon-wrap svg {
+    width: 20px;
+    height: 20px;
+    stroke-width: 1.85;
+}
+
+/* Chevron xoay khi đóng/mở */
+body.theme-modern .nav-sidebar .nav-link .lucide-chevron {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    margin-left: auto;
+    color: var(--sb-text-muted);
+    transition: transform var(--sb-transition), color var(--sb-transition);
+    flex-shrink: 0;
+    position: static !important;
+}
+
+body.theme-modern .nav-sidebar .nav-link .lucide-chevron svg {
+    width: 16px;
+    height: 16px;
+}
+
+body.theme-modern .nav-sidebar > .nav-item.menu-open > .nav-link .lucide-chevron {
+    transform: rotate(90deg);
+    color: var(--sb-icon-active);
+}
+
+/* Hover */
+body.theme-modern .nav-sidebar > .nav-item > .nav-link:hover {
+    background: var(--sb-hover-bg) !important;
+    color: var(--sb-text-active) !important;
+}
+
+body.theme-modern .nav-sidebar > .nav-item > .nav-link:hover .lucide-icon-wrap {
+    color: var(--sb-icon-hover);
+    transform: translateX(1px);
+}
+
+/* Focus (Keyboard navigation) */
+body.theme-modern .nav-sidebar .nav-link:focus-visible {
+    outline: 2px solid var(--sb-indicator);
+    outline-offset: 2px;
+}
+
+/* Active & Expanded */
+body.theme-modern .nav-sidebar > .nav-item.menu-open > .nav-link,
+body.theme-modern .nav-sidebar > .nav-item > .nav-link.active {
+    background: var(--sb-active-bg) !important;
+    color: var(--sb-text-active) !important;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+
+body.theme-modern .nav-sidebar > .nav-item.menu-open > .nav-link::before,
+body.theme-modern .nav-sidebar > .nav-item > .nav-link.active::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 8px;
+    bottom: 8px;
+    width: 3px;
+    border-radius: 0 4px 4px 0;
+    background: var(--sb-indicator);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.7);
+}
+
+body.theme-modern .nav-sidebar > .nav-item.menu-open > .nav-link .lucide-icon-wrap,
+body.theme-modern .nav-sidebar > .nav-item > .nav-link.active .lucide-icon-wrap {
+    color: var(--sb-icon-active);
+}
+
+body.theme-modern .nav-sidebar > .nav-item > .nav-link:active {
+    transform: scale(0.985);
+}
+
+/* --------------------------------------------------------------------------
+   3. SUBMENU (36-40px, đường kết nối phân cấp mảnh, animation 180-250ms)
+   -------------------------------------------------------------------------- */
+body.theme-modern .nav-treeview {
+    position: relative;
+    margin: 4px 0 6px 21px;
+    padding-left: 14px !important;
+    border-left: 1px solid var(--sb-tree-line);
+}
+
+body.theme-modern .nav-item.menu-open > .nav-treeview {
+    animation: modernSubReveal 210ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body.theme-modern .nav-treeview > .nav-item {
+    position: relative;
+    margin-bottom: 2px;
+}
+
+/* Nhánh ngang mảnh nối từ đường dọc vào submenu */
+body.theme-modern .nav-treeview > .nav-item::before {
+    content: "";
+    position: absolute;
+    left: -14px;
+    top: 19px;
+    width: 10px;
+    height: 1px;
+    background: var(--sb-tree-line);
+}
+
+body.theme-modern .nav-treeview > .nav-item > .nav-link {
+    display: flex;
+    align-items: center;
+    min-height: var(--sb-sub-height);
+    padding: 0 10px;
+    margin: 0;
+    width: 100%;
+    border-radius: 7px !important;
+    color: var(--sb-text-muted) !important;
+    font-size: 0.84rem;
+    font-weight: 400;
+    transition: background var(--sb-transition), color var(--sb-transition), transform 140ms ease;
+}
+
+/* Ẩn icon caret mặc định trong submenu để tối giản, thay bằng chấm phân cấp tinh tế */
+body.theme-modern .nav-treeview > .nav-item > .nav-link > i.nav-icon {
+    display: none;
+}
+
+body.theme-modern .nav-treeview > .nav-item > .nav-link > p {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+body.theme-modern .nav-treeview > .nav-item > .nav-link:hover {
+    background: var(--sb-hover-bg) !important;
+    color: var(--sb-text-active) !important;
+}
+
+body.theme-modern .nav-treeview > .nav-item > .nav-link.active {
+    background: var(--sb-sub-active-bg) !important;
+    color: #ffffff !important;
+    font-weight: 600;
+}
+
+/* Menu cấp 3 (nếu có) */
+body.theme-modern .nav-treeview .nav-treeview {
+    margin-left: 12px;
+    padding-left: 12px !important;
+}
+
+@keyframes modernSubReveal {
+    0% {
+        opacity: 0;
+        transform: translateY(-4px);
+    }
+    100% {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   4. CHẾ ĐỘ THU GỌN SIDEBAR (76px) & MỞ RỘNG KHI HOVER NHƯ GIAO DIỆN 1
+   -------------------------------------------------------------------------- */
+@media (min-width: 992px) {
+    /* Trạng thái thu gọn khi chưa hover */
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .brand-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .brand-text,
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .user-panel .info,
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link p,
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link .lucide-chevron,
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .nav-treeview {
+        display: none !important;
+    }
+
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .user-panel {
+        justify-content: center;
+        padding: 12px 0 !important;
+    }
+
+    body.theme-modern.sidebar-collapse .main-sidebar:not(:hover) .nav-sidebar > .nav-item > .nav-link {
+        justify-content: center;
+        padding: 0;
+    }
+
+    /* Khi hover vào Sidebar đang thu gọn -> mở rộng lại đúng chiều rộng & đầy đủ nền như Giao diện 1 */
+    body.theme-modern.sidebar-collapse .main-sidebar:hover,
+    body.theme-modern.sidebar-collapse .main-sidebar.sidebar-focused {
+        width: var(--sb-width) !important;
+        box-shadow: 8px 0 32px rgba(2, 6, 23, 0.45) !important;
+    }
+}
+
+/* Mobile Drawer */
+@media (max-width: 991.98px) {
+    body.theme-modern .main-sidebar {
+        width: var(--sb-width) !important;
+    }
+    body.theme-modern.sidebar-open #sidebar-overlay {
+        background-color: rgba(2, 6, 23, 0.55);
+        backdrop-filter: blur(2px);
+    }
+}
+
+/* --------------------------------------------------------------------------
+   5. NAVBAR, CONTENT & FOOTER (Tối giản, cao cấp, tương phản WCAG AA)
+   -------------------------------------------------------------------------- */
+body.theme-modern .main-header.navbar {
+    background-color: #ffffff !important;
+    border-bottom: 1px solid var(--card-border);
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+    height: 60px;
+}
+
+body.theme-modern .main-header .nav-link {
+    color: #334155 !important;
+    border-radius: 8px;
+    transition: background var(--sb-transition), color var(--sb-transition);
+}
+
+body.theme-modern .main-header .nav-link:hover {
+    background-color: #f1f5f9 !important;
+    color: #0284c7 !important;
+}
+
+body.theme-modern .content-wrapper {
+    background-color: var(--page-bg);
+}
+
+body.theme-modern .card {
+    background-color: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+body.theme-modern .main-footer {
+    background-color: #ffffff;
+    border-top: 1px solid var(--card-border);
+    color: #475569;
+    font-size: 0.85rem;
+}
+
+/* Hỗ trợ prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+    body.theme-modern *,
+    body.theme-modern *::before,
+    body.theme-modern *::after {
+        animation-duration: 0.01ms !important;
+        transition-duration: 0.01ms !important;
+    }
+}

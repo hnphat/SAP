@@ -981,4 +981,51 @@
         <!-- /.sidebar-menu -->
     </div>
     <!-- /.sidebar -->
+    @if(isset($__giaoDien) && $__giaoDien === "2")
+    <svg class="modern-sb-geo" viewBox="0 0 260 190" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <path d="M-20 190C35 125 110 105 185 130C225 143 255 120 280 95V190H-20Z" fill="url(#sbGeoGrad1)" fill-opacity="0.14"/>
+        <path d="M-10 190C55 148 135 142 210 165C240 174 260 160 275 148" stroke="url(#sbGeoStroke)" stroke-width="1" stroke-opacity="0.25"/>
+        <circle cx="215" cy="145" r="52" stroke="url(#sbGeoStroke)" stroke-width="0.75" stroke-opacity="0.18"/>
+        <defs>
+            <linearGradient id="sbGeoGrad1" x1="0" y1="95" x2="260" y2="190" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#38bdf8"/>
+                <stop offset="1" stop-color="#1d4ed8" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="sbGeoStroke" x1="0" y1="120" x2="260" y2="190" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#7dd3fc"/>
+                <stop offset="1" stop-color="#3b82f6" stop-opacity="0"/>
+            </linearGradient>
+        </defs>
+    </svg>
+    @elseif(isset($__giaoDien) && $__giaoDien === "3")
+    <!-- Contemporary Oriental Art: Cành hoa mai & mây Á Đông cách điệu (độ mờ 8-12%) -->
+    <svg class="spring-sb-art" viewBox="0 0 260 210" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+        <!-- Mây Á Đông cách điệu -->
+        <path d="M-10 210C35 162 95 152 150 172C195 188 232 168 270 142V210H-10Z" fill="url(#spCloudGrad)" fill-opacity="0.10"/>
+        <path d="M120 192C142 178 168 178 186 188C204 198 228 190 248 176" stroke="#e6c785" stroke-width="0.9" stroke-opacity="0.18"/>
+        <!-- Cành mai thanh mảnh -->
+        <path d="M265 118C228 134 192 146 154 176M198 148C186 130 172 122 158 118M218 138C222 118 230 105 242 96" stroke="#e6c785" stroke-width="1.2" stroke-linecap="round" stroke-opacity="0.22"/>
+        <!-- Hoa mai cách điệu tối giản -->
+        <g fill="#f6e7c1" fill-opacity="0.22">
+            <circle cx="156" cy="117" r="3.2"/>
+            <circle cx="151" cy="120" r="2.2"/>
+            <circle cx="161" cy="120" r="2.2"/>
+            <circle cx="154" cy="112" r="2.2"/>
+            <circle cx="242" cy="95" r="3.5"/>
+            <circle cx="237" cy="98" r="2.4"/>
+            <circle cx="247" cy="98" r="2.4"/>
+            <circle cx="195" cy="148" r="2.6"/>
+        </g>
+        <!-- Hạt ánh sáng vàng nhỏ -->
+        <circle cx="180" cy="108" r="1.4" fill="#f6e7c1" fill-opacity="0.35"/>
+        <circle cx="226" cy="162" r="1.6" fill="#e6c785" fill-opacity="0.3"/>
+        <circle cx="136" cy="144" r="1.2" fill="#f6e7c1" fill-opacity="0.25"/>
+        <defs>
+            <linearGradient id="spCloudGrad" x1="0" y1="142" x2="260" y2="210" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#e6c785"/>
+                <stop offset="1" stop-color="#9f1239" stop-opacity="0"/>
+            </linearGradient>
+        </defs>
+    </svg>
+    @endif
 </aside>

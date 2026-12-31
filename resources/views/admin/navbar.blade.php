@@ -51,6 +51,18 @@
                 <a href="#" class="dropdown-item dropdown-footer">Xem tất cả thông báo</a>
             </div>
         </li>
+        @if(isset($__giaoDien) && $__giaoDien === "3")
+        <li class="nav-item">
+            <a class="nav-link" id="btnSpringFxToggle" href="#" role="button" title="Bật/tắt hiệu ứng hoa xuân">
+                <i data-lucide="sparkles" style="width:17px;height:17px;"></i>
+            </a>
+        </li>
+        <li class="nav-item">
+            <a class="nav-link" id="btnSpringModeToggle" href="#" role="button" title="Chuyển chế độ Sáng/Tối">
+                <i data-lucide="moon" style="width:17px;height:17px;"></i>
+            </a>
+        </li>
+        @endif
         <li class="nav-item">
             <a class="nav-link" data-widget="fullscreen" href="#" role="button">
                 <i class="fas fa-expand-arrows-alt"></i>
