@@ -19,8 +19,9 @@
         /* Made with love by Mutiullah Samim*/
 
         html,body{
-        background-image: url('./images/bg/2026.png');
+        background-image: url('./images/bg/2027.png');
         background-size: cover;
+        background-position: center center;
         background-repeat: no-repeat;
         height: 100%;
         font-family: 'Numans', sans-serif;
