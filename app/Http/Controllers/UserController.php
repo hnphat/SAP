@@ -185,6 +185,7 @@ class UserController extends Controller
                 $nhatKy->noiDung = "Đăng nhập thành công vào vào hệ thống";
                 $nhatKy->ghiChu = Carbon::now();
                 $nhatKy->save();
+                session()->flash('show_splash_screen', true);
                 return redirect()->route('trangchu');
             }
             else
