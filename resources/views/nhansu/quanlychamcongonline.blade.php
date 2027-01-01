@@ -220,6 +220,7 @@
             var table = $('#dataTable').DataTable({
                 // paging: false,    use to show all data
                 responsive: true,
+                deferRender: true, // chỉ tạo dòng (và tải ảnh) khi cần hiển thị
                 dom: 'Blfrtip',
                 buttons: [
                     'copy', 'csv', 'excel', 'pdf', 'print'
@@ -230,7 +231,14 @@
                 ],
                 lengthMenu:  [5, 10, 25, 50, 75, 100 ],
                 columns: [
-                    { "data": null },
+                    {
+                        "data": null,
+                        orderable: false,
+                        searchable: false,
+                        render: function(data, type, row) {
+                            return row.stt || '';
+                        }
+                    },
                     { "data": "manv" },
                     { "data": "hoten" },
                     { "data": "ngaychamcong" },
@@ -272,7 +280,7 @@
                         //     return "<img src='{{asset('upload/chamcongonline/')}}/"+row.hinhanh+"' alt='Ảnh đã xóa' style='width: 120px; max-width:120px;'/>";
                         //   else
                         //     return "<strong>None data</strong>";
-                            return "<img src='{{asset('upload/chamcongonline/')}}/"+row.hinhanh+"' alt='Ảnh đã xóa' style='width: 120px; max-width:120px;'/>";
+                            return "<img loading='lazy' src='{{asset('upload/chamcongonline/')}}/"+row.hinhanh+"' alt='Ảnh đã xóa' style='width: 120px; max-width:120px;'/>";
                         }
                     },
                     {
@@ -316,9 +324,11 @@
                 ]
             });
             table.on( 'order.dt search.dt', function () {
-                table.column(0, {search:'applied', order:'applied'}).nodes().each( function (cell, i) {
-                    cell.innerHTML = i+1;
-                    table.cell(cell).invalidate('dom');
+                // deferRender: dòng ở trang khác chưa có node nên lưu số thứ tự vào dữ liệu dòng
+                table.rows({search:'applied', order:'applied'}).indexes().each( function (rowIdx, i) {
+                    table.row(rowIdx).data().stt = i+1;
+                    let cell = table.cell(rowIdx, 0).node();
+                    if (cell) cell.innerHTML = i+1;
                 } );
             } ).draw();
           

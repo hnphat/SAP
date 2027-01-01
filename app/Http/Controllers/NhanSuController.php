@@ -4683,23 +4683,21 @@ class NhanSuController extends Controller
 
     public function getChamCongOnlineList(Request $request) {
         if ($request->from && $request->to) {
-            $_from = \HelpFunction::revertDate($request->from);
-            $_to = \HelpFunction::revertDate($request->to);
-            $arr = [];
-            $query = ChamCongOnline::select("*")->orderBy('id','desc');
+            // Lọc ngày ngay tại SQL và eager load để tránh N+1 query
+            $query = ChamCongOnline::with('user.userDetail')
+                ->whereBetween('created_at', [$request->from . ' 00:00:00', $request->to . ' 23:59:59'])
+                ->orderBy('id','desc');
             if ($request->idUser && intval($request->idUser) > 0) {
                 $query->where('id_user', intval($request->idUser));
             }
             $result = $query->get();
-            foreach($result as $row) {
-                $row->manv =  $row->user ? $row->user->name : "";
-                $row->hoten = $row->user ? $row->user->userDetail->surname : "";
+            $arr = $result->map(function($row) {
+                $row->manv = $row->user ? $row->user->name : "";
+                $row->hoten = ($row->user && $row->user->userDetail) ? $row->user->userDetail->surname : "";
                 $row->ngaychamcong = $row->user ? \HelpFunction::getDateRevertCreatedAt($row->created_at) : "";
-                if ((strtotime(\HelpFunction::getDateRevertCreatedAt($row->created_at)) >= strtotime($_from)) 
-                &&  (strtotime(\HelpFunction::getDateRevertCreatedAt($row->created_at)) <= strtotime($_to))) {
-                    array_push($arr, $row);
-                }
-            }
+                // Không trả về thông tin cá nhân của nhân viên
+                return $row->makeHidden('user');
+            });
             if($result) {
                 return response()->json([
                     'message' => 'Get list successfully!',
